@@ -21,6 +21,7 @@ mod catalog;
 mod config;
 mod disks;
 mod extras;
+mod i18n;
 mod install;
 mod nixos;
 mod platform;
@@ -53,6 +54,7 @@ fn main() -> ExitCode {
         }
     };
 
+    i18n::set(cfg.lang.unwrap_or_else(i18n::from_env));
     if system::is_root() && !cfg.allow_root {
         eprintln!(
             "Please run the assistant as your normal user, not as root.\n\

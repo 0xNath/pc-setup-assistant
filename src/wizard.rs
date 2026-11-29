@@ -42,9 +42,9 @@ impl Ai {
             }
             match handle.join() {
                 Ok(Ok(e)) => *self = Ai::Ready(Engine::Embedded(Box::new(e))),
-                Ok(Err(e)) => ui::warn(&format!(
-                    "My built-in AI couldn't start ({}). I'll continue with my built-in guidance.",
-                    ui::sanitize(&e)
+                Ok(Err(e)) => ui::warn(&crate::i18n::tf(
+                    "My built-in AI couldn't start ({v1}). I'll continue with my built-in guidance.",
+                    &[("v1", (ui::sanitize(&e)).to_string().as_str())],
                 )),
                 Err(_) => ui::warn("My built-in AI stopped unexpectedly. I'll continue with my built-in guidance."),
             }
@@ -184,7 +184,7 @@ impl Ctx {
 
     fn record(&mut self, action: &Action, out: &Outcome) {
         if *out == Outcome::Done || *out == Outcome::DryRun {
-            let suffix = if *out == Outcome::DryRun { " (dry run)" } else { "" };
+            let suffix = if *out == Outcome::DryRun { crate::i18n::t(" (dry run)") } else { String::new() };
             self.done.push(format!("{}{suffix}", action.describe_for_user()));
         }
     }
@@ -269,7 +269,10 @@ impl Ctx {
             }
             Err(e) => {
                 self.history.pop();
-                ui::warn(&format!("Sorry, my AI ran into a problem ({}).", ui::sanitize(&e)));
+                ui::warn(&crate::i18n::tf(
+                    "Sorry, my AI ran into a problem ({v1}).",
+                    &[("v1", (ui::sanitize(&e)).to_string().as_str())],
+                ));
                 None
             }
         }
@@ -291,7 +294,10 @@ impl Ctx {
                 &format!(
                     "{} {}",
                     if first {
-                        format!("Do you have a question about {topic}?")
+                        crate::i18n::tf(
+                            "Do you have a question about {topic}?",
+                            &[("topic", crate::i18n::t(topic).as_str())],
+                        )
                     } else {
                         "Anything else you'd like to know?".to_string()
                     },
@@ -341,16 +347,16 @@ impl Ctx {
         let Ai::NotDownloaded(spec) = self.ai else { return };
         let size = models::download_size(spec);
         ui::say(&if self.beginner() {
-            format!(
-                "Now that you're online, I can get a little extra brain ({}), so you can ask me \
+            crate::i18n::tf(
+                "Now that you're online, I can get a little extra brain ({v1}), so you can ask me \
                  anything in your own words. It stays on this computer and works without the internet.",
-                ui::friendly_size(size)
+                &[("v1", (ui::friendly_size(size)).to_string().as_str())],
             )
         } else {
-            format!(
-                "Now that you're online, I can download my built-in AI ({}, one time only).\n\
+            crate::i18n::tf(
+                "Now that you're online, I can download my built-in AI ({v1}, one time only).\n\
                  It then runs entirely on this computer, offline, and lets you ask me anything in your own words.",
-                ui::human_bytes(size)
+                &[("v1", (ui::human_bytes(size)).to_string().as_str())],
             )
         });
         if !ui::ask_yes_no(
@@ -368,13 +374,14 @@ impl Ctx {
                 self.done.push(if self.beginner() {
                     "Gave me a little extra brain, so you can ask me questions".to_string()
                 } else {
-                    format!("Installed the built-in AI ({})", spec.label)
+                    crate::i18n::tf("Installed the built-in AI ({v1})", &[("v1", (spec.label).to_string().as_str())])
                 });
                 self.ai = load_in_background(paths, self.history[0].clone());
             }
-            Err(e) => {
-                ui::warn(&format!("The download didn't succeed: {}. We'll continue without it.", ui::sanitize(&e)))
-            }
+            Err(e) => ui::warn(&crate::i18n::tf(
+                "The download didn't succeed: {v1}. We'll continue without it.",
+                &[("v1", (ui::sanitize(&e)).to_string().as_str())],
+            )),
         }
     }
 }
@@ -485,8 +492,9 @@ pub fn run(cfg: Config) -> ExitCode {
         _ => {}
     }
     if let Some(name) = profile.platform.gaming {
-        ui::say(&format!(
-            "You're on {name}, a system made for gaming. I'll include games and gaming tools in my suggestions."
+        ui::say(&crate::i18n::tf(
+            "You're on {name}, a system made for gaming. I'll include games and gaming tools in my suggestions.",
+            &[("name", (name).to_string().as_str())],
         ));
     }
 
@@ -606,9 +614,9 @@ fn start_ai(cfg: &Config, profile: &SystemProfile, system: &Message) -> Ai {
     let spec = cfg.model.as_deref().and_then(models::find).unwrap_or_else(|| models::recommended(profile.ram_mb));
     if profile.ram_mb > 0 && profile.ram_mb < spec.min_ram_mb {
         if !ui::beginner() {
-            ui::info(&ui::dim(&format!(
-                "(This computer has too little memory for my built-in AI ({} needs {} MB of RAM), so I'll use my built-in guidance.)",
-                spec.label, spec.min_ram_mb
+            ui::info(&ui::dim(&crate::i18n::tf(
+                "(This computer has too little memory for my built-in AI ({v1} needs {v2} MB of RAM), so I'll use my built-in guidance.)",
+                &[("v1", (spec.label).to_string().as_str()), ("v2", (spec.min_ram_mb).to_string().as_str())],
             )));
         }
         return Ai::Off;
@@ -616,18 +624,18 @@ fn start_ai(cfg: &Config, profile: &SystemProfile, system: &Message) -> Ai {
     match models::locate(spec) {
         Some(paths) => {
             if !ui::beginner() {
-                ui::success(&format!(
-                    "My built-in AI ({}) runs entirely on this computer. Nothing leaves it.",
-                    spec.label
+                ui::success(&crate::i18n::tf(
+                    "My built-in AI ({v1}) runs entirely on this computer. Nothing leaves it.",
+                    &[("v1", (spec.label).to_string().as_str())],
                 ));
             }
             load_in_background(paths, system.clone())
         }
         None => {
             if !ui::beginner() {
-                ui::info(&ui::dim(&format!(
-                    "(My built-in AI isn't downloaded yet ({}). Once you're online I can fetch it for you.)",
-                    ui::human_bytes(models::download_size(spec))
+                ui::info(&ui::dim(&crate::i18n::tf(
+                    "(My built-in AI isn't downloaded yet ({v1}). Once you're online I can fetch it for you.)",
+                    &[("v1", (ui::human_bytes(models::download_size(spec))).to_string().as_str())],
                 )));
             }
             Ai::NotDownloaded(spec)
@@ -639,18 +647,27 @@ fn start_server(url: &str, model: &str) -> Ai {
     let llm = match LocalLlm::new(url, model) {
         Ok(l) => l,
         Err(e) => {
-            ui::warn(&format!("{e}. I'll continue with my built-in guidance."));
+            ui::warn(&crate::i18n::tf(
+                "{e}. I'll continue with my built-in guidance.",
+                &[("e", (e).to_string().as_str())],
+            ));
             return Ai::Off;
         }
     };
     match llm.probe() {
         Probe::Ready => {
-            ui::success(&format!("Local AI server ready with model '{}'.", ui::sanitize(&llm.model)));
+            ui::success(&crate::i18n::tf(
+                "Local AI server ready with model '{v1}'.",
+                &[("v1", (ui::sanitize(&llm.model)).to_string().as_str())],
+            ));
             Ai::Ready(Engine::Server(llm))
         }
         Probe::ModelMissing(available) => {
             let available: Vec<String> = available.into_iter().map(|s| ui::sanitize(&s)).take(8).collect();
-            ui::warn(&format!("The local AI server is running, but model '{}' isn't installed.", ui::sanitize(model)));
+            ui::warn(&crate::i18n::tf(
+                "The local AI server is running, but model '{v1}' isn't installed.",
+                &[("v1", (ui::sanitize(model)).to_string().as_str())],
+            ));
             if available.is_empty() {
                 return Ai::Off;
             }
@@ -663,10 +680,12 @@ fn start_server(url: &str, model: &str) -> Ai {
             LocalLlm::new(url, &available[i]).map(|l| Ai::Ready(Engine::Server(l))).unwrap_or(Ai::Off)
         }
         Probe::Unreachable(reason) => {
-            ui::warn(&format!(
-                "I couldn't reach the AI server at {} ({}). I'll continue with my built-in guidance.",
-                ui::sanitize(url),
-                ui::sanitize(&reason)
+            ui::warn(&crate::i18n::tf(
+                "I couldn't reach the AI server at {v1} ({v2}). I'll continue with my built-in guidance.",
+                &[
+                    ("v1", (ui::sanitize(url)).to_string().as_str()),
+                    ("v2", (ui::sanitize(&reason)).to_string().as_str()),
+                ],
             ));
             Ai::Off
         }
@@ -676,6 +695,10 @@ fn start_server(url: &str, model: &str) -> Ai {
 // ---------------------------------------------------------------- voice
 
 fn offer_voice(ctx: &mut Ctx) {
+    // Speech recognition (Whisper base.en) understands English only, for now.
+    if crate::i18n::current() != crate::i18n::Lang::En {
+        return;
+    }
     let voice::Assessment::Possible { .. } = voice::assess(&ctx.profile) else { return };
     ui::marker("voice-offer", "");
     if !ui::ask_yes_no(
@@ -711,15 +734,18 @@ fn enable_voice(ctx: &mut Ctx) {
         }
     }
     if needs_model && !ctx.cfg.dry_run {
-        ui::say(&format!(
-            "To understand your voice, I need a speech-recognition file ({}, one time only, it stays on this computer).",
-            ui::friendly_size(models::missing_size(&models::WHISPER_FILES))
+        ui::say(&crate::i18n::tf(
+            "To understand your voice, I need a speech-recognition file ({v1}, one time only, it stays on this computer).",
+            &[("v1", (ui::friendly_size(models::missing_size(&models::WHISPER_FILES))).to_string().as_str())],
         ));
         let mut progress = progress_printer();
         let r = models::download_files(&models::WHISPER_FILES, "speech recognition", &mut progress);
         finish_progress(r.is_ok());
         if let Err(e) = r {
-            ui::warn(&format!("The download didn't succeed ({}). Let's keep typing.", ui::sanitize(&e)));
+            ui::warn(&crate::i18n::tf(
+                "The download didn't succeed ({v1}). Let's keep typing.",
+                &[("v1", (ui::sanitize(&e)).to_string().as_str())],
+            ));
             return;
         }
     }
@@ -736,7 +762,10 @@ fn enable_voice(ctx: &mut Ctx) {
             ui::marker("voice-on", "");
             ui::say("Lovely, I can hear you now. When I ask something, press Enter, then speak.");
         }
-        Some(Err(e)) => ui::warn(&format!("Voice couldn't start ({}). Let's keep typing.", ui::sanitize(&e))),
+        Some(Err(e)) => ui::warn(&crate::i18n::tf(
+            "Voice couldn't start ({v1}). Let's keep typing.",
+            &[("v1", (ui::sanitize(&e)).to_string().as_str())],
+        )),
         None => {}
     }
 }
@@ -819,9 +848,9 @@ fn wifi_step(ctx: &mut Ctx) -> bool {
                 "{} {:<26} {:<10} {}{}",
                 n.bars(),
                 ui::sanitize(&n.ssid),
-                n.proximity(),
-                if n.is_open() { ui::yellow("open") } else { "secured".into() },
-                if n.in_use { ui::green("  ← connected") } else { String::new() }
+                crate::i18n::t(n.proximity()),
+                if n.is_open() { ui::yellow(&crate::i18n::t("open")) } else { crate::i18n::t("secured") },
+                if n.in_use { ui::green(&crate::i18n::t("  ← connected")) } else { String::new() }
             )
         })
         .collect();
@@ -892,8 +921,9 @@ fn wifi_plugin_missing(ctx: &mut Ctx, online: bool) {
     ui::say("Your computer does have Wi-Fi, but it isn't set up to use it yet.");
     match (plugin, ctx.profile.pkg_manager) {
         (Some(pkg), Some(pm)) if online => {
-            ui::info(&format!(
-                "Its Wi-Fi support comes in a separate package ({pkg}). Since you're online, I can add it."
+            ui::info(&crate::i18n::tf(
+                "Its Wi-Fi support comes in a separate package ({pkg}). Since you're online, I can add it.",
+                &[("pkg", (pkg).to_string().as_str())],
             ));
             let list = [
                 Action::InstallPackages { pm, packages: vec![pkg.into()] },
@@ -901,9 +931,10 @@ fn wifi_plugin_missing(ctx: &mut Ctx, online: bool) {
             ];
             ctx.run_group("Here's what I'd like to do:", &list);
         }
-        (Some(pkg), _) => ui::info(&format!(
+        (Some(pkg), _) => ui::info(&crate::i18n::tf(
             "Its Wi-Fi support comes in a separate package ({pkg}). Connect an Ethernet cable once, \
-             run me again, and I'll install it for you."
+             run me again, and I'll install it for you.",
+            &[("pkg", (pkg).to_string().as_str())],
         )),
         (None, _) => {
             ui::info("Its Wi-Fi driver may be missing. An Ethernet cable is a good way to get online meanwhile.")
@@ -978,10 +1009,9 @@ fn partition_step(ctx: &mut Ctx) {
                 p.mountpoint.as_deref().unwrap_or("")
             ));
         }
-        warnings.push(format!(
-            "/dev/{} already has {} partition(s). Applying a new layout ERASES them: back up first!",
-            disk.name,
-            disk.partitions.len()
+        warnings.push(crate::i18n::tf(
+            "/dev/{v1} already has {v2} partition(s). Applying a new layout ERASES them: back up first!",
+            &[("v1", (disk.name).to_string().as_str()), ("v2", (disk.partitions.len()).to_string().as_str())],
         ));
     }
     if disk.holds_root() {
@@ -995,7 +1025,8 @@ fn partition_step(ctx: &mut Ctx) {
         ui::warn(w);
     }
     ui::info("Simplest path: choose \"manual partitioning\" in your distribution's installer and enter these values.");
-    ctx.done.push(format!("Prepared a partition plan for /dev/{}", disk.name));
+    ctx.done
+        .push(crate::i18n::tf("Prepared a partition plan for /dev/{v1}", &[("v1", (disk.name).to_string().as_str())]));
 
     let gparted = crate::install::system_packages(&ctx.profile, &["gparted"]);
     if !gparted.is_empty()
@@ -1021,9 +1052,15 @@ fn snapshot_step(ctx: &mut Ctx) {
         ui::success(&if ctx.beginner() {
             "Your computer already takes save points. Nicely done!".to_string()
         } else {
-            format!("You already have {tool} installed for snapshots. Nicely done!")
+            crate::i18n::tf(
+                "You already have {tool} installed for snapshots. Nicely done!",
+                &[("tool", (tool).to_string().as_str())],
+            )
         });
-        ctx.offer_questions("save points", &format!("{tool} is already installed for snapshots."));
+        ctx.offer_questions(
+            "save points",
+            &crate::i18n::tf("{tool} is already installed for snapshots.", &[("tool", (tool).to_string().as_str())]),
+        );
         return;
     }
     let (tinkers, data_critical) = if ctx.beginner() {
@@ -1125,11 +1162,13 @@ fn stability_step(ctx: &mut Ctx) {
 fn named_needs(label: &str) -> &'static [&'static str] {
     match label {
         "Ristretto" => &["photo", "picture", "image"],
-        "Audacious" => &["music", "song", "radio", "musique"],
-        "mpv" => &["video", "film", "movie", "dvd"],
-        "Thunderbird" => &["email", "e-mail", "mail"],
-        "AbiWord" | "LibreOffice" => &["letter", "write", "writing", "document", "homework"],
-        "Gnumeric" => &["spreadsheet", "budget", "accounts", "excel"],
+        "Audacious" => &["music", "song", "radio", "musique", "chanson"],
+        "mpv" => &["video", "vidéo", "film", "movie", "dvd"],
+        "Thunderbird" => &["email", "e-mail", "mail", "courriel"],
+        "AbiWord" | "LibreOffice" => {
+            &["letter", "write", "writing", "document", "homework", "lettre", "écrire", "devoirs"]
+        }
+        "Gnumeric" => &["spreadsheet", "budget", "accounts", "excel", "tableur", "comptes"],
         "Zathura (PDF)" => &["pdf"],
         "Geany" => &["code", "coding", "programming", "program", "python", "developer", "script"],
         "Python 3" => &["python"],
@@ -1148,7 +1187,9 @@ fn recommend(offers: &[(&catalog::Package, &'static str, &'static str)], low_end
     for (i, (p, _, cat)) in offers.iter().enumerate() {
         if fits(p) && named_needs(p.label).iter().any(|w| said.contains(w)) {
             // "video" in "video calls" means the browser, not a video player.
-            if p.label == "mpv" && said.contains("video call") && !said.contains("watch") {
+            let call = ["video call", "appel vidéo", "appels vidéo", "visio"].iter().any(|c| said.contains(c));
+            let films = ["watch", "film", "movie", "dvd", "série"].iter().any(|w| said.contains(w));
+            if p.label == "mpv" && call && !films {
                 continue;
             }
             out.push(i);
@@ -1199,7 +1240,8 @@ fn software_step(ctx: &mut Ctx) {
         }
     }
     if ids.is_empty() {
-        let titles: Vec<&str> = CATALOG.iter().map(|c| c.title).collect();
+        let titles: Vec<String> = CATALOG.iter().map(|c| crate::i18n::t(c.title)).collect();
+        let titles: Vec<&str> = titles.iter().map(String::as_str).collect();
         let sel = ui::ask_selection(
             "interest-areas",
             "Let's pick from this list instead. Which of these interest you?",
@@ -1236,14 +1278,20 @@ fn software_step(ctx: &mut Ctx) {
         .iter()
         .map(|(p, _, _)| {
             let tag = match (p.weight, low_end) {
-                (Weight::Light, true) => ui::green(" ★ great for this computer"),
-                (Weight::Heavy, true) => ui::yellow(" (heavy for this computer)"),
+                (Weight::Light, true) => ui::green(&crate::i18n::t(" ★ great for this computer")),
+                (Weight::Heavy, true) => ui::yellow(&crate::i18n::t(" (heavy for this computer)")),
                 _ => String::new(),
             };
             if ctx.beginner() {
-                format!("{} — {}{}", p.label, p.description, tag)
+                format!("{} — {}{}", p.label, crate::i18n::t(p.description), tag)
             } else {
-                format!("{:<14} {} {}{}", p.label, p.description, ui::dim(&format!("[{}]", p.weight.label())), tag)
+                format!(
+                    "{:<14} {} {}{}",
+                    p.label,
+                    crate::i18n::t(p.description),
+                    ui::dim(&format!("[{}]", p.weight.label())),
+                    tag
+                )
             }
         })
         .collect();
@@ -1251,7 +1299,7 @@ fn software_step(ctx: &mut Ctx) {
     let sel = if ctx.beginner() {
         ui::say("Here's what I suggest for you:");
         for &i in &recommended {
-            ui::bullet(&format!("{} — {}", offers[i].0.label, offers[i].0.description));
+            ui::bullet(&format!("{} — {}", offers[i].0.label, crate::i18n::t(offers[i].0.description)));
         }
         match ui::choose(
             "software-plan",
@@ -1297,7 +1345,10 @@ fn software_step(ctx: &mut Ctx) {
 
     let plan = crate::install::apps(&ctx.profile, &picks);
     for u in &plan.unavailable {
-        ui::warn(&format!("{u} isn't available on this system, so I'll skip it."));
+        ui::warn(&crate::i18n::tf(
+            "{u} isn't available on this system, so I'll skip it.",
+            &[("u", (u).to_string().as_str())],
+        ));
     }
     let mut list = Vec::new();
     let native = plan.actions.iter().any(|a| matches!(a, Action::InstallPackages { .. }));
