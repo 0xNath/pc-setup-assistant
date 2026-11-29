@@ -8,7 +8,7 @@
 # ---------------------------------------------------------------- greetings & levels
 
 en: Hello, and welcome! I'm your PC Setup Assistant.
-fr: Bonjour, et bienvenue ! Je suis votre assistant de configuration.
+fr: Bonjour, et bienvenue ! Je suis votre assistant : je suis là pour bien préparer cet ordinateur avec vous.
 
 en: I'll help you get this computer comfortable, fast and safe, one step at a time.
 fr: Je vais vous aider à rendre cet ordinateur agréable, rapide et sûr, une étape à la fois.
@@ -85,7 +85,7 @@ en: Nothing today, thank you
 fr: Rien aujourd'hui, merci
 
 en: The step-by-step setup covers the internet, safety and programs. The extras are handy additions for daily life.
-fr: La configuration pas à pas s'occupe d'internet, de la sécurité et des programmes. Les ajouts sont des petits plus pratiques au quotidien.
+fr: Les réglages pas à pas s'occupent d'internet, de la sécurité et des programmes. Les ajouts sont des petits plus pratiques au quotidien.
 
 en: That's perfectly fine. I'm here whenever you need me.
 fr: C'est parfait. Je suis là dès que vous avez besoin de moi.
