@@ -22,6 +22,16 @@ fn verdict(name: &str, ok: bool, details: Vec<String>) -> Verdict {
 
 /// Words a person new to computers shouldn't have to decode.
 pub const JARGON: &[&str] = &[
+    // French
+    "noyau",
+    "paquet",
+    "paquets",
+    "dépôt",
+    "dépôts",
+    "instantané",
+    "instantanés",
+    "partitionnement",
+    "pilote",
     "kernel",
     "zram",
     "btrfs",

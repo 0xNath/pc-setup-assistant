@@ -14,6 +14,7 @@ OPTIONS:
     --download-model    Download and verify the built-in model, then exit
     --llm-url <URL>     Use an external local OpenAI-compatible server instead of the
                         built-in AI (must be on localhost). --model is then its model name.
+    --lang <en|fr>      Interface language [default: from your system settings]
     --allow-root        Allow running as root (not recommended)
     -h, --help          Show this help
     -V, --version       Show version
@@ -32,6 +33,8 @@ pub struct Config {
     pub llm_url: Option<String>,
     pub model: Option<String>,
     pub allow_root: bool,
+    /// Interface language (default: from the system locale).
+    pub lang: Option<crate::i18n::Lang>,
 }
 
 #[derive(Debug)]
@@ -54,6 +57,7 @@ impl Config {
             llm_url: std::env::var("PCSA_LLM_URL").ok().filter(|s| !s.is_empty()),
             model: std::env::var("PCSA_MODEL").ok().filter(|s| !s.is_empty()),
             allow_root: false,
+            lang: None,
         };
         let mut download = false;
         let mut bench = false;
@@ -65,6 +69,10 @@ impl Config {
                 "--dry-run" => cfg.dry_run = true,
                 "--no-llm" => cfg.use_llm = false,
                 "--allow-root" => cfg.allow_root = true,
+                "--lang" => {
+                    let v = it.next().ok_or("--lang needs a value (en or fr)")?;
+                    cfg.lang = Some(crate::i18n::parse(&v).ok_or(format!("unsupported language '{v}' (en or fr)"))?);
+                }
                 "--download-model" => download = true,
                 "--benchmark-ai" => bench = true,
                 "--transcribe" => return Ok(Parsed::Transcribe(it.next().ok_or("--transcribe needs a WAV file")?)),

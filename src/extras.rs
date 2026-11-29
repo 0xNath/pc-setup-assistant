@@ -234,7 +234,10 @@ pub fn run(p: &SystemProfile, dry_run: bool, done: &mut Vec<String>) {
     list.extend(extra_actions);
 
     for s in &skipped {
-        ui::warn(&format!("I can't set up \"{s}\" on this kind of system, sorry."));
+        ui::warn(&crate::i18n::tf(
+            "I can't set up \"{s}\" on this kind of system, sorry.",
+            &[("s", (s).to_string().as_str())],
+        ));
     }
     if !list.is_empty() {
         let outs = actions::execute_batch("Here's what I'll do:", &list, dry_run);

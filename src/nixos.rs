@@ -108,10 +108,10 @@ pub fn apply(packages: &[String], options: &[&str]) -> Vec<Action> {
 }
 
 pub fn import_hint() -> String {
-    format!(
+    crate::i18n::tf(
         "One last thing: NixOS only uses my settings once they're imported. Add this line to the \
-         imports of /etc/nixos/configuration.nix, then run \"sudo nixos-rebuild switch\":\n    ./{}",
-        MODULE_PATH.rsplit('/').next().unwrap_or("pc-setup-assistant.nix")
+         imports of /etc/nixos/configuration.nix, then run \"sudo nixos-rebuild switch\":\n    ./{v1}",
+        &[("v1", (MODULE_PATH.rsplit('/').next().unwrap_or("pc-setup-assistant.nix")).to_string().as_str())],
     )
 }
 

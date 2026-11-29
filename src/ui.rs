@@ -7,6 +7,7 @@
 //! never get these markers.
 
 use crate::answers::{self, Choice, Reply, Selection};
+use crate::i18n::{t, tf};
 use std::io::{self, BufRead, IsTerminal, Write};
 use std::sync::atomic::{AtomicU8, Ordering};
 use std::sync::{Mutex, OnceLock};
@@ -103,7 +104,9 @@ fn color_enabled() -> bool {
 }
 
 fn paint(code: &str, s: &str) -> String {
-    if color_enabled() { format!("\x1b[{code}m{s}\x1b[0m") } else { s.to_string() }
+    // Translated here: once colored, a sentence is no longer found by `t`.
+    let s = t(s);
+    if color_enabled() { format!("\x1b[{code}m{s}\x1b[0m") } else { s }
 }
 
 pub fn bold(s: &str) -> String {
@@ -186,37 +189,40 @@ fn print_block(first_prefix: &str, rest_prefix: &str, msg: &str) {
 }
 
 /// A message from the assistant, in its own voice (also spoken in voice mode).
+// All of these translate what they show (see `i18n`).
 pub fn say(msg: &str) {
-    print_block(&format!("{} ", cyan("◆")), "  ", msg);
-    speak(msg);
+    let msg = t(msg);
+    print_block(&format!("{} ", cyan("◆")), "  ", &msg);
+    speak(&msg);
 }
 
 pub fn heading(title: &str) {
-    println!("\n{}", bold(&cyan(&format!("── {title} "))));
+    println!("\n{}", bold(&cyan(&format!("── {} ", t(title)))));
 }
 
 pub fn info(msg: &str) {
-    print_block("  ", "  ", msg);
+    print_block("  ", "  ", &t(msg));
 }
 
 /// A bullet point with a hanging indent.
 pub fn bullet(msg: &str) {
-    print_block("  • ", "    ", msg);
+    print_block("  • ", "    ", &t(msg));
 }
 
 pub fn success(msg: &str) {
-    print_block(&format!("  {} ", green("✔")), "    ", msg);
+    print_block(&format!("  {} ", green("✔")), "    ", &t(msg));
 }
 
 pub fn warn(msg: &str) {
-    print_block(&format!("  {} ", yellow("!")), "    ", msg);
-    speak(msg);
+    let msg = t(msg);
+    print_block(&format!("  {} ", yellow("!")), "    ", &msg);
+    speak(&msg);
 }
 
 /// Technical details: shown for transparency, phrased for a helper, not spoken.
 pub fn details(msg: &str) {
     marker("details", "");
-    print_block(&format!("  {}", dim("Technical details: ")), "    ", &dim(msg));
+    print_block(&format!("  {}", dim(&t("Technical details: "))), "    ", &dim(msg));
     marker("details-end", "");
 }
 
@@ -241,17 +247,17 @@ fn read_line() -> String {
 /// Shows the answer cursor and returns what the user typed or said.
 fn read_answer(kind: &str, id: &str) -> String {
     if voice_on() {
-        print!("  {} {} ", dim("(press Enter and speak, or type your answer)"), bold(">"));
+        print!("  {} {} ", dim(&t("(press Enter and speak, or type your answer)")), bold(">"));
         marker(kind, id);
         let typed = read_line();
         if !typed.is_empty() {
             return typed;
         }
-        println!("  {}", cyan("🎤 I'm listening..."));
+        println!("  {}", cyan(&t("🎤 I'm listening...")));
         match listen() {
             Some(heard) if !heard.trim().is_empty() => {
                 let heard = sanitize(heard.trim());
-                println!("  {} “{heard}”", dim("You said:"));
+                println!("  {} “{heard}”", dim(&t("You said:")));
                 marker("heard", &heard);
                 heard
             }
@@ -282,12 +288,13 @@ fn reask(id: &str, n: usize, msg: &str) {
 
 /// Yes/no question. `help` explains it when the user asks "what does that mean?".
 pub fn ask_yes_no(id: &str, question: &str, default_yes: bool, help: &str) -> bool {
+    let (question, help) = (t(question), t(help));
     let hint = match (beginner(), default_yes) {
-        (true, _) => "(yes or no)".to_string(),
-        (false, true) => "[Y/n]".into(),
-        (false, false) => "[y/N]".into(),
+        (true, _) => t("(yes or no)"),
+        (false, true) => t("[Y/n]"),
+        (false, false) => t("[y/N]"),
     };
-    let recommended = if default_yes { "yes" } else { "no" };
+    let recommended = t(if default_yes { "yes" } else { "no" });
     let is_consent = id.starts_with("confirm");
     ask_header(&format!("{question} {}", dim(&hint)));
     for n in 1.. {
@@ -299,8 +306,8 @@ pub fn ask_yes_no(id: &str, question: &str, default_yes: bool, help: &str) -> bo
             Reply::No => return false,
             Reply::Default if !beginner() => return default_yes,
             Reply::Help if !help.is_empty() => {
-                say(help);
-                ask_header(&format!("So, {}", lower_first(question)));
+                say(&help);
+                ask_header(&tf("So, {question}", &[("question", &lower_first(&question))]));
             }
             // Uncertainty about changing the computer means: don't, unless they say yes.
             Reply::DontKnow | Reply::Default if is_consent => {
@@ -313,11 +320,14 @@ pub fn ask_yes_no(id: &str, question: &str, default_yes: bool, help: &str) -> bo
                 return false;
             }
             Reply::DontKnow => {
-                say(&format!("That's alright. I recommend {recommended}, so let's go with that."));
+                say(&tf("That's alright. I recommend {choice}, so let's go with that.", &[("choice", &recommended)]));
                 return default_yes;
             }
             _ if n >= MAX_UNCLEAR => {
-                say(&format!("Let's keep it simple: I'll go with my recommendation, which is {recommended}."));
+                say(&tf(
+                    "Let's keep it simple: I'll go with my recommendation, which is {choice}.",
+                    &[("choice", &recommended)],
+                ));
                 return default_yes;
             }
             _ => reask(id, n, "Just say yes or no. If you're unsure, say \"I don't know\" and I'll choose for you."),
@@ -349,7 +359,11 @@ fn print_options(options: &[&str]) {
 
 /// Single choice. `recommended` is used for "I don't know" (and after repeated unclear answers).
 pub fn choose(id: &str, question: &str, options: &[&str], recommended: Option<usize>, help: &str) -> usize {
-    ask_header(question);
+    let (question, help) = (t(question), t(help));
+    let translated: Vec<String> = options.iter().map(|o| t(o)).collect();
+    let options: Vec<&str> = translated.iter().map(String::as_str).collect();
+    let options = options.as_slice();
+    ask_header(&question);
     print_options(options);
     let plain: Vec<String> = options.iter().map(|o| strip_ansi(o)).collect();
     let plain: Vec<&str> = plain.iter().map(String::as_str).collect();
@@ -358,26 +372,34 @@ pub fn choose(id: &str, question: &str, options: &[&str], recommended: Option<us
         match answers::choice(&answer, &plain) {
             Choice::Picked(i) => return i,
             Choice::Help if !help.is_empty() => {
-                say(help);
+                say(&help);
                 print_options(options);
             }
             Choice::DontKnow if recommended.is_some() => {
                 let r = recommended.unwrap_or(0);
-                say(&format!("No problem. I suggest number {}: {}.", r + 1, plain[r].trim()));
+                let (num, label) = ((r + 1).to_string(), plain[r].trim().to_string());
+                say(&tf("No problem. I suggest number {number}: {choice}.", &[("number", &num), ("choice", &label)]));
                 return r;
             }
             _ if n >= MAX_UNCLEAR && recommended.is_some() => {
                 let r = recommended.unwrap_or(0);
-                say(&format!("Let's go with my suggestion, number {}: {}.", r + 1, plain[r].trim()));
+                let (num, label) = ((r + 1).to_string(), plain[r].trim().to_string());
+                say(&tf(
+                    "Let's go with my suggestion, number {number}: {choice}.",
+                    &[("number", &num), ("choice", &label)],
+                ));
                 return r;
             }
             _ => reask(
                 id,
                 n,
-                &format!(
-                    "Type the number in front of your choice (from 1 to {}), then press Enter{}.",
-                    options.len(),
-                    if recommended.is_some() { ". If you're unsure, say \"I don't know\"" } else { "" }
+                &tf(
+                    if recommended.is_some() {
+                        "Type the number in front of your choice (from 1 to {max}), then press Enter. If you're unsure, say \"I don't know\"."
+                    } else {
+                        "Type the number in front of your choice (from 1 to {max}), then press Enter."
+                    },
+                    &[("max", &options.len().to_string())],
                 ),
             ),
         }
@@ -387,13 +409,16 @@ pub fn choose(id: &str, question: &str, options: &[&str], recommended: Option<us
 
 /// Multiple choice; prints the options. `recommended` is used for "I don't know".
 pub fn ask_selection(id: &str, question: &str, options: &[&str], recommended: &[usize]) -> Vec<usize> {
+    let translated: Vec<String> = options.iter().map(|o| t(o)).collect();
+    let options: Vec<&str> = translated.iter().map(String::as_str).collect();
+    let options = options.as_slice();
     ask_header(question);
     print_options(options);
-    info(&dim(if beginner() {
+    info(&dim(&t(if beginner() {
         "(type the numbers you want, like 1 3, or say \"I don't know\" and I'll pick)"
     } else {
         "(numbers separated by spaces, 'all', or press Enter for none)"
-    }));
+    })));
     let plain: Vec<String> = options.iter().map(|o| strip_ansi(o)).collect();
     let plain: Vec<&str> = plain.iter().map(String::as_str).collect();
     for n in 1.. {
@@ -410,7 +435,11 @@ pub fn ask_selection(id: &str, question: &str, options: &[&str], recommended: &[
                 say("Let's go with my suggestions.");
                 return recommended.to_vec();
             }
-            _ => reask(id, n, &format!("Type the numbers you want, from 1 to {}, like: 1 3", options.len())),
+            _ => reask(
+                id,
+                n,
+                &tf("Type the numbers you want, from 1 to {max}, like: 1 3", &[("max", &options.len().to_string())]),
+            ),
         }
     }
     unreachable!()
@@ -460,12 +489,12 @@ pub fn ask_text(id: &str, question: &str) -> String {
 /// Shown just before another program (sudo, NetworkManager) asks for a password.
 pub fn explain_password(what: &str) {
     if beginner() {
-        say(what);
+        say(&t(what));
         info(
             "For your safety, nothing appears on the screen while you type a password. That's normal: type it, then press Enter.",
         );
     } else {
-        info(&dim(what));
+        info(&dim(&t(what)));
     }
 }
 
@@ -482,18 +511,21 @@ pub fn human_bytes(bytes: u64) -> String {
 
 /// "16 GB" style sizes for beginners (decimal, rounded).
 pub fn friendly_size(bytes: u64) -> String {
-    let gb = bytes as f64 / 1e9;
-    if gb >= 1000.0 {
-        format!("{:.0} TB", gb / 1000.0)
-    } else if gb >= 1.0 {
-        format!("{gb:.0} GB")
+    let fr = crate::i18n::current() == crate::i18n::Lang::Fr;
+    let (tb, gb, mb) = if fr { ("To", "Go", "Mo") } else { ("TB", "GB", "MB") };
+    let g = bytes as f64 / 1e9;
+    if g >= 1000.0 {
+        format!("{:.0} {tb}", g / 1000.0)
+    } else if g >= 1.0 {
+        format!("{g:.0} {gb}")
     } else {
-        format!("{:.0} MB", bytes as f64 / 1e6)
+        format!("{:.0} {mb}", bytes as f64 / 1e6)
     }
 }
 
 /// A one-line progress indicator for long steps. Returns when `done()` is true.
 pub fn spinner(label: &str, mut done: impl FnMut() -> bool) {
+    let label = t(label);
     let frames = ['⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧', '⠇', '⠏'];
     let start = std::time::Instant::now();
     let tty = io::stdout().is_terminal();
