@@ -104,7 +104,9 @@ fn color_enabled() -> bool {
 }
 
 fn paint(code: &str, s: &str) -> String {
-    if color_enabled() { format!("\x1b[{code}m{s}\x1b[0m") } else { s.to_string() }
+    // Translated here: once colored, a sentence is no longer found by `t`.
+    let s = t(s);
+    if color_enabled() { format!("\x1b[{code}m{s}\x1b[0m") } else { s }
 }
 
 pub fn bold(s: &str) -> String {
@@ -441,6 +443,42 @@ pub fn ask_selection(id: &str, question: &str, options: &[&str], recommended: &[
         }
     }
     unreachable!()
+}
+
+/// Asks for a secret (a Wi-Fi password) without showing it. Returns None if
+/// the person cancels (Ctrl-C, or an empty answer). The terminal is always
+/// restored, because Ctrl-C is read as a character instead of a signal.
+pub fn ask_secret(id: &str, prompt: &str) -> Option<String> {
+    say(prompt);
+    print!("  {} ", bold("🔒"));
+    let _ = io::stdout().flush();
+    marker("secret", id);
+    let fd = libc::STDIN_FILENO;
+    let mut saved: libc::termios = unsafe { std::mem::zeroed() };
+    // SAFETY: tcgetattr only writes into `saved`; fd 0 is our stdin.
+    let tty = unsafe { libc::isatty(fd) == 1 && libc::tcgetattr(fd, &mut saved) == 0 };
+    if tty {
+        let mut quiet = saved;
+        quiet.c_lflag &= !(libc::ECHO | libc::ISIG);
+        quiet.c_lflag |= libc::ICANON;
+        // SAFETY: applies a copy of the current settings with echo/signals off.
+        unsafe { libc::tcsetattr(fd, libc::TCSANOW, &quiet) };
+    }
+    let mut buf = String::new();
+    let read = io::stdin().lock().read_line(&mut buf);
+    if tty {
+        // SAFETY: restores exactly what we saved above.
+        unsafe { libc::tcsetattr(fd, libc::TCSANOW, &saved) };
+    }
+    println!();
+    match read {
+        Ok(0) | Err(_) => None,
+        Ok(_) if buf.contains('\x03') => None,
+        Ok(_) => {
+            let secret = buf.trim_end_matches(['\r', '\n']).to_string();
+            (!secret.is_empty()).then_some(secret)
+        }
+    }
 }
 
 pub fn ask_text(id: &str, question: &str) -> String {

@@ -1410,3 +1410,32 @@ fr: Pas de souci. Je ne le ferai que si vous me dites « oui ». Sinon, dites 
 
 en: Let's leave this for now. We can do it another time.
 fr: Laissons cela pour le moment. Nous pourrons le faire une autre fois.
+
+# ---------------------------------------------------------------- Wi-Fi password (added after #4)
+
+en: Type the password of the Wi-Fi network "{v1}", then press Enter. It's often written on a sticker on your internet box. For your safety, nothing appears on the screen while you type.
+fr: Tapez le mot de passe du réseau Wi-Fi « {v1} », puis appuyez sur Entrée. Il est souvent écrit sur une étiquette collée sur votre box internet. Par sécurité, rien ne s'affiche à l'écran pendant que vous tapez.
+
+en: Type the Wi-Fi password again, then press Enter.
+fr: Tapez à nouveau le mot de passe Wi-Fi, puis appuyez sur Entrée.
+
+en: Okay, I didn't connect.
+fr: D'accord, je ne me suis pas connecté.
+
+en: Wi-Fi passwords have between 8 and 63 characters. Let's check it once more.
+fr: Les mots de passe Wi-Fi comptent entre 8 et 63 caractères. Vérifions-le encore une fois.
+
+en: That didn't connect. Usually it's a small typo in the password: capital letters matter, and some characters look alike (0 and O, 1 and l).
+fr: La connexion n'a pas fonctionné. C'est souvent une petite faute de frappe dans le mot de passe : les majuscules comptent, et certains caractères se ressemblent (0 et O, 1 et l).
+
+en: I'll ask for the password once more. Take your time.
+fr: Je vais vous redemander le mot de passe. Prenez votre temps.
+
+en: I couldn't connect to that network. It may be too far away right now.
+fr: Je n'ai pas pu me connecter à ce réseau. Il est peut-être trop loin pour le moment.
+
+en: I couldn't prepare the connection to that network.
+fr: Je n'ai pas pu préparer la connexion à ce réseau.
+
+en: This network needs a username and special certificates (it's a work or school network). The people who run it can help you connect.
+fr: Ce réseau demande un nom d'utilisateur et des certificats particuliers (c'est un réseau de travail ou d'école). Les personnes qui le gèrent pourront vous aider à vous connecter.

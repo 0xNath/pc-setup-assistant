@@ -71,6 +71,9 @@ const DONT_KNOW: &[&str] = &[
     "you decide",
     "whatever you think",
     "what do you recommend",
+    "what do you think",
+    "what would you do",
+    "qu'en pensez vous",
     "your choice",
     "je ne sais pas",
     "je sais pas",
@@ -158,6 +161,10 @@ pub fn yes_no(input: &str) -> Reply {
     }
     if t.is_empty() {
         return Reply::Default;
+    }
+    // "I'm not sure, what do you think?" is asking me to choose, not to explain.
+    if DONT_KNOW.iter().any(|p| has_phrase(&t, p)) && !t.contains("mean") && !t.contains("veut dire") {
+        return Reply::DontKnow;
     }
     if HELP.iter().any(|p| has_phrase(&t, p)) && !YES.contains(&t.as_str()) {
         // "what?" / "explain please" — but plain "yes please" is not a question.
@@ -431,6 +438,8 @@ mod tests {
         assert_eq!(yes_no("Qu'est-ce que ça veut dire ?"), Reply::Help);
         assert_eq!(yes_no("Je ne sais pas, à vous de voir"), Reply::DontKnow);
         assert_eq!(choice("le deuxième", &["a", "b"]), Choice::Picked(1));
+        assert_eq!(yes_no("I'm not sure, what do you think is best?"), Reply::DontKnow);
+        assert_eq!(yes_no("I don't know what that means"), Reply::Help);
         // Statements are not agreement.
         assert_eq!(yes_no("I'm not very good with computers"), Reply::Unclear);
         assert_eq!(yes_no("good"), Reply::Unclear);
