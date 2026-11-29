@@ -1,0 +1,38 @@
+# Native packages (deb, rpm, Arch) around the static binary.
+# Built by tools/build-packages.sh (and the release workflow), which stages
+# the files in dist/stage with one fixed time.
+name: pc-setup-assistant
+arch: amd64
+platform: linux
+version: ${VERSION}
+section: admin
+priority: optional
+maintainer: 0xNath <67143274+0xNath@users.noreply.github.com>
+description: |
+  A warm, offline, AI-assisted setup companion for Linux computers.
+  It helps with Wi-Fi, disks, save points, stability and useful programs,
+  explains every step in plain words and asks before changing anything.
+vendor: pc-setup-assistant contributors
+homepage: https://github.com/0xNath/pc-setup-assistant
+license: MIT
+contents:
+  - src: dist/stage/pc-setup-assistant
+    dst: /usr/bin/pc-setup-assistant
+    file_info: { mode: 0755 }
+  - src: dist/stage/pc-setup-assistant.desktop
+    dst: /usr/share/applications/pc-setup-assistant.desktop
+  - src: dist/stage/README.md
+    dst: /usr/share/doc/pc-setup-assistant/README.md
+  - src: dist/stage/LICENSE
+    dst: /usr/share/licenses/pc-setup-assistant/LICENSE
+overrides:
+  deb:
+    recommends: [network-manager]
+    suggests: [espeak-ng]
+  rpm:
+    recommends: [NetworkManager]
+    suggests: [espeak-ng]
+  archlinux:
+    depends: []
+archlinux:
+  packager: 0xNath <67143274+0xNath@users.noreply.github.com>

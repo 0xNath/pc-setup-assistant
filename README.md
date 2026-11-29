@@ -76,6 +76,23 @@ and never changes anything without asking first.
 | Atomic systems (Fedora Atomic, **Bazzite**, SteamOS) | Flathub, per user. The built-in rollback serves as save points |
 | **Gaming distributions** (Bazzite, Nobara, CachyOS, SteamOS, ChimeraOS, Garuda) | Detected. Steam, Heroic, Lutris, ProtonUp-Qt, Discord, GameMode and MangoHud are suggested |
 
+## Install
+
+Download the file for your system from the
+[latest release](https://github.com/0xNath/pc-setup-assistant/releases/latest),
+then install it (it then appears in your menu as **PC Setup Assistant**):
+
+| Your system | File | Install with |
+|---|---|---|
+| Debian, Ubuntu, Linux Mint, Pop!_OS, elementary | `pc-setup-assistant_<version>_amd64.deb` | `sudo apt install ./pc-setup-assistant_*_amd64.deb` |
+| Fedora, openSUSE, RHEL-like | `pc-setup-assistant-<version>-1.x86_64.rpm` | `sudo dnf install ./pc-setup-assistant-*.rpm` (openSUSE: `sudo zypper install`) |
+| Arch, Manjaro, EndeavourOS, CachyOS | `pc-setup-assistant-<version>-1-x86_64.pkg.tar.zst` | `sudo pacman -U pc-setup-assistant-*.pkg.tar.zst` |
+| Anything else (NixOS, Fedora Atomic, Qubes, SteamOS...) | `pc-setup-assistant-x86_64-linux` | `chmod +x pc-setup-assistant-x86_64-linux && ./pc-setup-assistant-x86_64-linux` |
+
+All of them hold the same static program, so they work on any version of
+these systems. `SHA256SUMS` lets you check the downloads:
+`sha256sum -c SHA256SUMS --ignore-missing`.
+
 ## Try it safely
 
 ```sh
@@ -102,7 +119,8 @@ cargo build --release
 | `--llm-url http://127.0.0.1:11434/v1` | Use a local Ollama or llama.cpp server instead (localhost only) |
 
 A single static binary for every distribution can be built with
-[`tools/build-static.sh`](tools/build-static.sh).
+[`tools/build-static.sh`](tools/build-static.sh), and the release packages
+with [`tools/build-packages.sh`](tools/build-packages.sh).
 
 **Requirements:** Linux on x86-64 (ARM builds should work but are untested), and
 NetworkManager for Wi-Fi. For the AI: about 1.5 GB RAM (0.5B model) or 4 GB
