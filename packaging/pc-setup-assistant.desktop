@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=PC Setup Assistant
+Name[fr]=Assistant de configuration du PC
+GenericName=Computer setup helper
+GenericName[fr]=Aide pour configurer l'ordinateur
+Comment=A warm, step-by-step helper for Wi-Fi, safety, speed and useful programs
+Comment[fr]=Une aide chaleureuse, pas à pas : Wi-Fi, sécurité, rapidité et programmes utiles
+Exec=pc-setup-assistant
+Terminal=true
+Icon=preferences-system
+Categories=System;Settings;
+Keywords=setup;wifi;install;windows;help;configuration;
+Keywords[fr]=configuration;wifi;installer;windows;aide;

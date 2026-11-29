@@ -61,7 +61,12 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: tools/build-static.sh
+      - run: tools/build-packages.sh
       - uses: actions/upload-artifact@v7
         with:
           name: pc-setup-assistant-x86_64-linux-static
           path: target/x86_64-unknown-linux-musl/release/pc-setup-assistant
+      - uses: actions/upload-artifact@v7
+        with:
+          name: packages
+          path: dist/

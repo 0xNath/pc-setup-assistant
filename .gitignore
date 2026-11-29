@@ -1,3 +1,4 @@
 /target
 persona-report/
 *.part
+/dist
