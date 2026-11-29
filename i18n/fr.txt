@@ -1657,3 +1657,104 @@ fr: Redémarrez Windows une fois, éteignez-le complètement (maintenez Maj en c
 
 en: I couldn't understand the state of the Windows partition, so I won't touch it.
 fr: Je n'ai pas compris l'état de la partition Windows, donc je n'y touche pas.
+
+# ---------------------------------------------------------------- moving from Windows: bring files (#11)
+
+en: I'm moving from Windows: make room for Linux, bring my files over
+fr: Je quitte Windows : faire de la place pour Linux, récupérer mes fichiers
+
+en: What would you like to do?
+fr: Que souhaitez-vous faire ?
+
+en: Make room for Linux on this computer (make Windows smaller)
+fr: Faire de la place pour Linux sur cet ordinateur (rendre Windows plus petit)
+
+en: Bring my Windows files (photos, documents...) into Linux
+fr: Récupérer mes fichiers Windows (photos, documents…) dans Linux
+
+en: Both: make room first, then bring my files
+fr: Les deux : d'abord faire de la place, puis récupérer mes fichiers
+
+en: Making room is needed before installing Linux next to Windows. Bringing files copies your photos, documents and music into Linux.
+fr: Il faut faire de la place avant d'installer Linux à côté de Windows. Récupérer les fichiers copie vos photos, documents et musique dans Linux.
+
+en: Your Windows disk is locked with BitLocker (encryption): I can't read its files from here. Turn it off in Windows first.
+fr: Votre disque Windows est verrouillé par BitLocker (chiffrement) : je ne peux pas lire ses fichiers d'ici. Désactivez-le d'abord dans Windows.
+
+en: (Practice mode: I'd now open Windows read-only and copy your folders into Linux.)
+fr: (Mode entraînement : j'ouvrirais maintenant Windows en lecture seule et je copierais vos dossiers dans Linux.)
+
+en: To copy your files, I'll open Windows without changing it:
+fr: Pour copier vos fichiers, je vais ouvrir Windows sans le modifier :
+
+en: Whose files should I bring over?
+fr: Les fichiers de qui dois-je récupérer ?
+
+en: I didn't find personal files on Windows.
+fr: Je n'ai pas trouvé de fichiers personnels sur Windows.
+
+en: I can bring {v1}'s files into your Linux folders (each in a "From Windows" folder, so nothing of yours is touched):
+fr: Je peux ramener les fichiers de {v1} dans vos dossiers Linux (chacun dans un dossier « From Windows », pour ne rien toucher de ce qui est déjà à vous) :
+
+en: There isn't room in Linux for everything: {v1} won't fit ({v2}).
+fr: Il n'y a pas assez de place dans Linux pour tout : {v1} ne tiendra pas ({v2}).
+
+en: They stay safely on Windows. To make room, you can delete old or big files (I can help with that when making room for Linux), then run me again.
+fr: Ils restent en sécurité sur Windows. Pour faire de la place, vous pouvez supprimer de vieux ou de gros fichiers (je peux vous aider en faisant de la place pour Linux), puis me relancer.
+
+en: Shall I copy them now? (Your files on Windows stay where they are.)
+fr: Je les copie maintenant ? (Vos fichiers sur Windows restent où ils sont.)
+
+en: I'll copy, not move: Windows keeps its files. If the copy is interrupted, running me again continues where it stopped.
+fr: Je copie, je ne déplace pas : Windows garde ses fichiers. Si la copie est interrompue, il suffit de me relancer pour reprendre là où elle s'est arrêtée.
+
+en: {v1} files are now copied.
+fr: {v1} fichiers sont maintenant copiés.
+
+en: Brought {v1} files over from Windows
+fr: {v1} fichiers récupérés depuis Windows
+
+en: {failed} file(s) couldn't be copied (they stay on Windows).
+fr: {failed} fichier(s) n'ont pas pu être copiés (ils restent sur Windows).
+
+en: Do you have a USB disk where I could put the rest?
+fr: Avez-vous un disque USB où je pourrais mettre le reste ?
+
+en: A USB disk (or a big USB stick) keeps those files safe while Linux has no room for them.
+fr: Un disque USB (ou une grosse clé USB) garde ces fichiers en sécurité tant que Linux n'a pas de place pour eux.
+
+en: Plug in the USB disk now (it needs at least {v1} free) and wait until it opens on the screen.
+fr: Branchez le disque USB maintenant (il lui faut au moins {v1} de libre) et attendez qu'il s'ouvre à l'écran.
+
+en: Is it plugged in?
+fr: Est-il branché ?
+
+en: I'll use "{disk}" ({free} free).
+fr: J'utiliserai « {disk} » ({free} de libre).
+
+en: I can't find a USB disk with enough room. Let's leave those files on Windows for now.
+fr: Je ne trouve pas de disque USB avec assez de place. Laissons ces fichiers sur Windows pour le moment.
+
+en: Your files are copied. If you're leaving Windows for good, shall I free their space on Windows (delete the originals there)?
+fr: Vos fichiers sont copiés. Si vous quittez Windows pour de bon, voulez-vous que je libère leur place sur Windows (en y supprimant les originaux) ?
+
+en: I'd first check that every copy is exactly identical, then delete only those originals. Windows itself keeps working. This lets Linux get more room later. If you still use Windows, say no.
+fr: Je vérifierais d'abord que chaque copie est exactement identique, puis je ne supprimerais que ces originaux. Windows continue de fonctionner. Cela permet ensuite de donner plus de place à Linux. Si vous utilisez encore Windows, répondez non.
+
+en: To delete the originals, Windows must be opened for writing:
+fr: Pour supprimer les originaux, il faut ouvrir Windows en écriture :
+
+en: If Windows was made smaller recently, start Windows once (it checks its disk), then try again.
+fr: Si Windows a été rendu plus petit récemment, démarrez Windows une fois (il vérifie son disque), puis réessayez.
+
+en: Checking that every copy is identical
+fr: Je vérifie que chaque copie est identique
+
+en: I couldn't confirm the copies, so I left Windows untouched.
+fr: Je n'ai pas pu confirmer les copies, donc je n'ai pas touché à Windows.
+
+en: {v1} originals have an identical copy. Here's what I'll do:
+fr: {v1} originaux ont une copie identique. Voici ce que je vais faire :
+
+en: Done. That space is now free on Windows: "make room for Linux" can give it to Linux.
+fr: C'est fait. Cette place est maintenant libre sur Windows : « faire de la place pour Linux » peut la donner à Linux.

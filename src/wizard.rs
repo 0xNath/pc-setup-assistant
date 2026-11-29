@@ -526,7 +526,7 @@ pub fn run(cfg: Config) -> ExitCode {
         "Both: set up first, then the extras",
     ];
     if windows_here {
-        options.push("I'm moving from Windows: make room for Linux on this computer");
+        options.push("I'm moving from Windows: make room for Linux, bring my files over");
     }
     options.push("Nothing today, thank you");
     let mut mode = ui::choose(
@@ -538,7 +538,7 @@ pub fn run(cfg: Config) -> ExitCode {
     );
     if windows_here && mode == 3 {
         ui::heading("Moving from Windows");
-        crate::migration::make_room(&ctx.profile, ctx.cfg.dry_run, &mut ctx.done);
+        crate::migration::run(&ctx.profile, ctx.cfg.dry_run, &mut ctx.done);
         return finish(&mut ctx);
     }
     if windows_here && mode == 4 {

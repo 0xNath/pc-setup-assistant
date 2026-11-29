@@ -392,3 +392,337 @@ fn save_table(disk: &str, table: &str) -> Option<std::path::PathBuf> {
     std::fs::write(&path, table).ok()?;
     Some(path)
 }
+
+// ---------------------------------------------------------------- bringing the files over
+
+/// A mounted external disk (USB) with room on it.
+#[derive(Debug, Clone)]
+pub struct ExternalDisk {
+    pub mountpoint: std::path::PathBuf,
+    pub free: u64,
+    pub label: String,
+}
+
+/// USB / removable disks the desktop has opened (under /media or /run/media).
+pub fn external_disks() -> Vec<ExternalDisk> {
+    let Some(json) =
+        crate::system::run_capture("lsblk", &["-J", "-b", "-o", "NAME,TRAN,RM,MOUNTPOINT,FSAVAIL,LABEL,TYPE"])
+    else {
+        return Vec::new();
+    };
+    let Ok(v) = serde_json::from_str::<serde_json::Value>(&json) else { return Vec::new() };
+    let mut out = Vec::new();
+    for disk in v["blockdevices"].as_array().into_iter().flatten() {
+        let usb = disk["tran"].as_str() == Some("usb")
+            || disk["rm"].as_bool() == Some(true)
+            || disk["rm"].as_str() == Some("1");
+        if !usb {
+            continue;
+        }
+        let mut parts: Vec<&serde_json::Value> =
+            disk["children"].as_array().map(|c| c.iter().collect()).unwrap_or_default();
+        parts.push(disk);
+        for p in parts {
+            let Some(mp) = p["mountpoint"].as_str() else { continue };
+            if !(mp.starts_with("/media/") || mp.starts_with("/run/media/")) {
+                continue;
+            }
+            let free = p["fsavail"].as_u64().or_else(|| p["fsavail"].as_str()?.parse().ok()).unwrap_or(0);
+            let label = p["label"].as_str().map(ui::sanitize).unwrap_or_else(|| "USB disk".into());
+            out.push(ExternalDisk { mountpoint: mp.into(), free, label });
+        }
+    }
+    out
+}
+
+fn free_space(path: &Path) -> u64 {
+    crate::system::run_capture("df", &["--output=avail", "-B1", &path.to_string_lossy()])
+        .and_then(|o| o.lines().nth(1)?.trim().parse().ok())
+        .unwrap_or(0)
+}
+
+/// Most precious first: what to copy when there isn't room for everything.
+const ORDER: [&str; 6] = ["Documents", "Desktop", "Pictures", "Music", "Videos", "Downloads"];
+
+/// Splits folders into those that fit in `room` (in ORDER) and the rest.
+/// (folder name, size in bytes)
+pub type Folders = Vec<(String, u64)>;
+
+pub fn fit(folders: &[(String, u64)], room: u64) -> (Folders, Folders) {
+    let mut sorted = folders.to_vec();
+    sorted.sort_by_key(|(f, _)| ORDER.iter().position(|o| o == f).unwrap_or(ORDER.len()));
+    let (mut now, mut later, mut used) = (Vec::new(), Vec::new(), 0u64);
+    for (f, s) in sorted {
+        if used + s <= room {
+            used += s;
+            now.push((f, s));
+        } else {
+            later.push((f, s));
+        }
+    }
+    (now, later)
+}
+
+fn copy_with_progress(src: &Path, dst: &Path, total: u64, label: &str) -> crate::transfer::Report {
+    let tty = std::io::IsTerminal::is_terminal(&std::io::stdout());
+    let mut done = 0u64;
+    let mut last = u64::MAX;
+    let report = crate::transfer::copy_tree(src, dst, &mut |n| {
+        done += n;
+        let pct = done * 100 / total.max(1);
+        if pct != last && tty {
+            last = pct;
+            print!("\r  {label}: {pct:>3}% ({} of {})   ", ui::friendly_size(done), ui::friendly_size(total));
+            let _ = std::io::Write::flush(&mut std::io::stdout());
+        }
+    });
+    if tty {
+        println!();
+    }
+    report
+}
+
+/// "Bring my Windows files into Linux": copy, folder by folder, as room allows;
+/// the rest to an external disk; optionally free their space on Windows.
+pub fn bring_files(p: &SystemProfile, dry_run: bool, done: &mut Vec<String>) {
+    let Some(w) = windows::detect(p).into_iter().next() else {
+        ui::say("I can't find Windows on this computer's disks.");
+        return;
+    };
+    if w.bitlocker {
+        ui::say(
+            "Your Windows disk is locked with BitLocker (encryption): I can't read its files from here. Turn it off in Windows first.",
+        );
+        return;
+    }
+    if !ensure_tools(p, dry_run, done) {
+        return;
+    }
+    if dry_run {
+        ui::info(&ui::yellow("(Practice mode: I'd now open Windows read-only and copy your folders into Linux.)"));
+        return;
+    }
+    // Hibernated Windows can't be read safely; a pending check (e.g. right after a resize) is fine read-only.
+    if let Ok(out) = actions::run_captured(&Action::NtfsInfo { device: w.device(), after_resize: false })
+        && windows::parse_ntfsresize_info(&out) == NtfsState::Hibernated
+    {
+        let _ = check(&w, false); // explains how to switch Windows off properly
+        return;
+    }
+    let open = [Action::MountWindows { device: w.device(), writable: false }];
+    let outs = actions::execute_batch("To copy your files, I'll open Windows without changing it:", &open, dry_run);
+    record(done, &open, &outs);
+    if !all_ok(&outs, dry_run) {
+        return;
+    }
+    let root = Path::new(windows::MOUNTPOINT);
+    let users = windows::user_folders(root);
+    let Some(user) = (match users.len() {
+        0 => None,
+        1 => users.first().cloned(),
+        _ => {
+            let names: Vec<String> =
+                users.iter().map(|u| format!("{} ({})", u.user, ui::friendly_size(u.total()))).collect();
+            let opts: Vec<&str> = names.iter().map(String::as_str).collect();
+            Some(users[ui::choose("win-user", "Whose files should I bring over?", &opts, Some(0), "")].clone())
+        }
+    }) else {
+        ui::say("I didn't find personal files on Windows.");
+        actions::close_windows();
+        return;
+    };
+
+    let home = std::path::PathBuf::from(std::env::var_os("HOME").unwrap_or_default());
+    let room = free_space(&home).saturating_sub(2 * windows::GIB);
+    let (now, later) = fit(&user.folders, room);
+    ui::say(&crate::i18n::tf(
+        "I can bring {v1}'s files into your Linux folders (each in a \"From Windows\" folder, so nothing of yours is touched):",
+        &[("v1", (user.user).to_string().as_str())],
+    ));
+    for (f, s) in &now {
+        ui::bullet(&format!("{f}: {}", ui::friendly_size(*s)));
+    }
+    let mut external: Option<ExternalDisk> = None;
+    if !later.is_empty() {
+        let need: u64 = later.iter().map(|f| f.1).sum();
+        ui::say(&crate::i18n::tf(
+            "There isn't room in Linux for everything: {v1} won't fit ({v2}).",
+            &[
+                ("v1", (later.iter().map(|f| f.0.as_str()).collect::<Vec<_>>().join(", ")).to_string().as_str()),
+                ("v2", (ui::friendly_size(need)).to_string().as_str()),
+            ],
+        ));
+        external = pick_external(need);
+        if external.is_none() {
+            ui::info(
+                "They stay safely on Windows. To make room, you can delete old or big files (I can help with that \
+                 when making room for Linux), then run me again.",
+            );
+        }
+    }
+    if now.is_empty() && external.is_none() {
+        actions::close_windows();
+        return;
+    }
+    if !ui::ask_yes_no(
+        "win-copy",
+        "Shall I copy them now? (Your files on Windows stay where they are.)",
+        true,
+        "I'll copy, not move: Windows keeps its files. If the copy is interrupted, running me again continues where it stopped.",
+    ) {
+        actions::close_windows();
+        return;
+    }
+
+    let src_home = root.join("Users").join(&user.user);
+    let mut pairs = Vec::new();
+    let mut failed = 0;
+    for (f, size) in &now {
+        let Some(dir) = crate::transfer::user_dir(f) else { continue };
+        let r = copy_with_progress(&src_home.join(f), &dir.join("From Windows"), *size, f);
+        failed += r.failed.len();
+        pairs.extend(r.pairs);
+    }
+    if let Some(ext) = &external {
+        for (f, size) in &later {
+            let dst = ext
+                .mountpoint
+                .join(crate::i18n::tf("From Windows ({v1})", &[("v1", (user.user).to_string().as_str())]))
+                .join(f);
+            let r = copy_with_progress(&src_home.join(f), &dst, *size, &format!("{f} → {}", ext.label));
+            failed += r.failed.len();
+            pairs.extend(r.pairs);
+        }
+    }
+    ui::success(&crate::i18n::tf("{v1} files are now copied.", &[("v1", (pairs.len()).to_string().as_str())]));
+    done.push(crate::i18n::tf("Brought {v1} files over from Windows", &[("v1", (pairs.len()).to_string().as_str())]));
+    if failed > 0 {
+        ui::warn(&crate::i18n::tf(
+            "{failed} file(s) couldn't be copied (they stay on Windows).",
+            &[("failed", (failed).to_string().as_str())],
+        ));
+    }
+    actions::close_windows();
+    offer_free_windows(&w, &pairs, dry_run, done);
+}
+
+/// Pick an external disk with enough room, asking to plug one in if needed.
+fn pick_external(need: u64) -> Option<ExternalDisk> {
+    if !ui::ask_yes_no(
+        "win-external",
+        "Do you have a USB disk where I could put the rest?",
+        false,
+        "A USB disk (or a big USB stick) keeps those files safe while Linux has no room for them.",
+    ) {
+        return None;
+    }
+    for _ in 0..3 {
+        let disks: Vec<ExternalDisk> = external_disks().into_iter().filter(|d| d.free >= need).collect();
+        if let Some(d) = disks.first() {
+            ui::success(&crate::i18n::tf(
+                "I'll use \"{disk}\" ({free} free).",
+                &[("disk", &d.label), ("free", &ui::friendly_size(d.free))],
+            ));
+            return Some(d.clone());
+        }
+        ui::say(&crate::i18n::tf(
+            "Plug in the USB disk now (it needs at least {v1} free) and wait until it opens on the screen.",
+            &[("v1", (ui::friendly_size(need)).to_string().as_str())],
+        ));
+        if !ui::ask_yes_no("win-external-ready", "Is it plugged in?", true, "") {
+            return None;
+        }
+    }
+    ui::info("I can't find a USB disk with enough room. Let's leave those files on Windows for now.");
+    None
+}
+
+/// Moving for good: delete the originals on Windows, but only those whose copy is identical.
+fn offer_free_windows(
+    w: &WindowsPartition,
+    pairs: &[(std::path::PathBuf, std::path::PathBuf)],
+    dry_run: bool,
+    done: &mut Vec<String>,
+) {
+    if pairs.is_empty()
+        || !ui::ask_yes_no(
+            "win-free",
+            "Your files are copied. If you're leaving Windows for good, shall I free their space on Windows (delete the originals there)?",
+            false,
+            "I'd first check that every copy is exactly identical, then delete only those originals. Windows itself keeps working. \
+             This lets Linux get more room later. If you still use Windows, say no.",
+        )
+    {
+        return;
+    }
+    let open = [Action::MountWindows { device: w.device(), writable: true }];
+    let outs = actions::execute_batch("To delete the originals, Windows must be opened for writing:", &open, dry_run);
+    if !all_ok(&outs, dry_run) {
+        ui::info("If Windows was made smaller recently, start Windows once (it checks its disk), then try again.");
+        return;
+    }
+    let mut ok = Vec::new();
+    ui::spinner("Checking that every copy is identical", || {
+        // Originals now live under the read-write mount at the same path.
+        ok = crate::transfer::verified(pairs);
+        true
+    });
+    let list: Vec<Action> = ok.chunks(400).map(|c| Action::DeleteWindowsFiles { paths: c.to_vec() }).collect();
+    if list.is_empty() {
+        ui::warn("I couldn't confirm the copies, so I left Windows untouched.");
+        actions::close_windows();
+        return;
+    }
+    let outs = actions::execute_batch(
+        &crate::i18n::tf(
+            "{v1} originals have an identical copy. Here's what I'll do:",
+            &[("v1", (ok.len()).to_string().as_str())],
+        ),
+        &list,
+        dry_run,
+    );
+    record(done, &list, &outs);
+    actions::close_windows();
+    if all_ok(&outs, dry_run) {
+        ui::success("Done. That space is now free on Windows: \"make room for Linux\" can give it to Linux.");
+    }
+}
+
+/// The "Moving from Windows" menu.
+pub fn run(p: &SystemProfile, dry_run: bool, done: &mut Vec<String>) {
+    let i = ui::choose(
+        "win-mode",
+        "What would you like to do?",
+        &[
+            "Make room for Linux on this computer (make Windows smaller)",
+            "Bring my Windows files (photos, documents...) into Linux",
+            "Both: make room first, then bring my files",
+        ],
+        Some(0),
+        "Making room is needed before installing Linux next to Windows. Bringing files copies your photos, documents and music into Linux.",
+    );
+    if i == 0 || i == 2 {
+        make_room(p, dry_run, done);
+    }
+    if i == 1 || i == 2 {
+        bring_files(p, dry_run, done);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn precious_folders_first() {
+        let folders = vec![
+            ("Videos".to_string(), 1500),
+            ("Documents".to_string(), 10),
+            ("Pictures".to_string(), 500),
+            ("Downloads".to_string(), 1300),
+        ];
+        let (now, later) = fit(&folders, 600);
+        assert_eq!(now.iter().map(|f| f.0.as_str()).collect::<Vec<_>>(), ["Documents", "Pictures"]);
+        assert_eq!(later.len(), 2);
+    }
+}
