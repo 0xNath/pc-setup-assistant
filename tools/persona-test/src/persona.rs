@@ -213,7 +213,7 @@ impl Persona {
         if self.lang == "fr" {
             return match intent {
                 Intent::Text(t) => t.clone(),
-                Intent::Default if voice => "Je ne sais pas".into(),
+                Intent::Default if voice => "Non merci".into(),
                 Intent::Default => String::new(),
                 Intent::Yes => pick(&["Oui, volontiers", "Oh oui, avec plaisir", "D'accord, allez-y", "Oui"]),
                 Intent::No => pick(&["Non merci", "Pas aujourd'hui, merci"]),
