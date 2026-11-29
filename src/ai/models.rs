@@ -84,6 +84,37 @@ pub static WHISPER_FILES: [FileSpec; 3] = [
     },
 ];
 
+/// Multilingual speech recognition (Whisper base), for languages other than English.
+pub static WHISPER_MULTI_FILES: [FileSpec; 3] = [
+    FileSpec {
+        name: "whisper-small-config.json",
+        url: "https://huggingface.co/openai/whisper-small/resolve/973afd24965f72e36ca33b3055d56a652f456b4d/config.json",
+        size: 1_967,
+        sha256: "e6a2b489da1b5aed65a8eb8d1e7466fa867ad5643a8bc138ba708bd56b2875c4",
+    },
+    FileSpec {
+        name: "whisper-small-tokenizer.json",
+        url: "https://huggingface.co/openai/whisper-small/resolve/973afd24965f72e36ca33b3055d56a652f456b4d/tokenizer.json",
+        size: 2_480_466,
+        sha256: "27fc476bfe7f17299480be2273fc0608e4d5a99aba2ab5dec5374b4482d1a566",
+    },
+    FileSpec {
+        name: "whisper-small.safetensors",
+        url: "https://huggingface.co/openai/whisper-small/resolve/973afd24965f72e36ca33b3055d56a652f456b4d/model.safetensors",
+        size: 966_995_080,
+        sha256: "1d7734884874f1a1513ed9aa760a4f8e97aaa02fd6d93a3a85d27b2ae9ca596b",
+    },
+];
+
+/// The speech model for the interface language, and its language token
+/// (None for the English-only model).
+pub fn whisper_for_language() -> (&'static [FileSpec; 3], Option<&'static str>) {
+    match crate::i18n::current() {
+        crate::i18n::Lang::En => (&WHISPER_FILES, None),
+        crate::i18n::Lang::Fr => (&WHISPER_MULTI_FILES, Some("<|fr|>")),
+    }
+}
+
 /// Finds all `files` in one of the search directories.
 pub fn locate_files(files: &[FileSpec]) -> Option<Vec<PathBuf>> {
     search_dirs().into_iter().find_map(|d| files.iter().map(|f| has_file(&d, f)).collect())
@@ -285,7 +316,13 @@ mod tests {
 
     #[test]
     fn registry_is_well_formed() {
-        for f in MODELS.iter().map(|m| &m.weights).chain(std::iter::once(&TOKENIZER)).chain(WHISPER_FILES.iter()) {
+        for f in MODELS
+            .iter()
+            .map(|m| &m.weights)
+            .chain(std::iter::once(&TOKENIZER))
+            .chain(WHISPER_FILES.iter())
+            .chain(WHISPER_MULTI_FILES.iter())
+        {
             assert!(f.url.starts_with("https://huggingface.co/"));
             assert!(f.url.contains("/resolve/") && !f.url.contains("/main/"), "pin a revision: {}", f.url);
             assert_eq!(f.sha256.len(), 64);

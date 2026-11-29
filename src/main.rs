@@ -38,6 +38,7 @@ mod wizard;
 use std::process::ExitCode;
 
 fn main() -> ExitCode {
+    i18n::set(i18n::from_env());
     let cfg = match config::Config::from_args(std::env::args().skip(1)) {
         Ok(config::Parsed::Run(cfg)) => cfg,
         Ok(config::Parsed::DownloadModel(cfg)) => return download_model(&cfg),
@@ -147,12 +148,13 @@ fn benchmark_ai(cfg: &config::Config) -> ExitCode {
 }
 
 fn transcribe(path: &str) -> ExitCode {
-    let Some(files) = ai::models::locate_files(&ai::models::WHISPER_FILES) else {
+    let (spec, language) = ai::models::whisper_for_language();
+    let Some(files) = ai::models::locate_files(spec) else {
         eprintln!("the speech model is not installed");
         return ExitCode::from(1);
     };
     let t = std::time::Instant::now();
-    let result = voice::stt::SpeechToText::load(&files).and_then(|mut stt| {
+    let result = voice::stt::SpeechToText::load(&files, language).and_then(|mut stt| {
         let load = t.elapsed();
         let samples = voice::audio::read_wav_16k(&std::fs::read(path).map_err(|e| e.to_string())?)?;
         let t = std::time::Instant::now();

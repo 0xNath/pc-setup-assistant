@@ -11,13 +11,13 @@ use tokenizers::Tokenizer;
 const MAX_TOKENS: usize = 96;
 
 pub struct SpeechToText {
+    /// Tokens that start every transcription (start, [language, task,] no timestamps).
+    prefix: Vec<u32>,
     model: Whisper,
     config: w::Config,
     tokenizer: Tokenizer,
     filters: Vec<f32>,
-    sot: u32,
     eot: u32,
-    no_timestamps: u32,
     no_speech: Option<u32>,
     suppress: Vec<u32>,
 }
@@ -61,7 +61,8 @@ pub fn mel_filters(sample_rate: usize, n_fft: usize, n_mels: usize) -> Vec<f32> 
 
 impl SpeechToText {
     /// `files` = [config.json, tokenizer.json, model.safetensors] (see `models::WHISPER_FILES`).
-    pub fn load(files: &[impl AsRef<Path>]) -> Result<Self, String> {
+    /// `language` is a Whisper language token such as `<|fr|>` (multilingual models only).
+    pub fn load(files: &[impl AsRef<Path>], language: Option<&str>) -> Result<Self, String> {
         let [config, tokenizer, weights] = files else { return Err("incomplete speech model".into()) };
         let config: w::Config = serde_json::from_str(&std::fs::read_to_string(config).map_err(err)?)
             .map_err(|e| format!("invalid speech config: {e}"))?;
@@ -75,16 +76,19 @@ impl SpeechToText {
         let no_speech = w::NO_SPEECH_TOKENS.iter().find_map(|t| tokenizer.token_to_id(t));
         let mut suppress = config.suppress_tokens.clone();
         // Never produce timestamps or other control tokens in the text.
-        suppress.extend((no_timestamps..config.vocab_size as u32).filter(|t| *t != eot));
-        suppress.push(sot);
+        // Never produce control tokens (start, languages, tasks, timestamps) in the text.
+        suppress.extend(eot + 1..config.vocab_size as u32);
+        let prefix = match language {
+            Some(lang) => vec![sot, id(lang)?, id(w::TRANSCRIBE_TOKEN)?, no_timestamps],
+            None => vec![sot, no_timestamps],
+        };
         Ok(Self {
+            prefix,
             filters: mel_filters(w::SAMPLE_RATE, w::N_FFT, config.num_mel_bins),
             model,
             config,
             tokenizer,
-            sot,
             eot,
-            no_timestamps,
             no_speech,
             suppress,
         })
@@ -96,7 +100,11 @@ impl SpeechToText {
         let mel = audio::pcm_to_mel(&self.config, samples, &self.filters);
         let frames = mel.len() / self.config.num_mel_bins;
         let mel = Tensor::from_vec(mel, (1, self.config.num_mel_bins, frames), &dev).map_err(err)?;
-        let mel = mel.narrow(2, 0, frames.min(w::N_FRAMES)).map_err(err)?;
+        // Encode only the speech (plus a margin), not the full 30 s window:
+        // several times faster for short answers. Must stay even (conv stride 2).
+        let speech_frames = samples.len() / w::HOP_LENGTH;
+        let keep = (speech_frames + 500).next_multiple_of(2).clamp(1000, w::N_FRAMES).min(frames);
+        let mel = mel.narrow(2, 0, keep).map_err(err)?;
         let features = self.model.encoder.forward(&mel, true).map_err(err)?;
 
         let vocab = self.config.vocab_size;
@@ -108,7 +116,7 @@ impl SpeechToText {
         }
         let mask = Tensor::new(mask.as_slice(), &dev).map_err(err)?;
 
-        let mut tokens = vec![self.sot, self.no_timestamps];
+        let mut tokens = self.prefix.clone();
         for i in 0..MAX_TOKENS {
             let input = Tensor::new(tokens.as_slice(), &dev).and_then(|t| t.unsqueeze(0)).map_err(err)?;
             let ys = self.model.decoder.forward(&input, &features, i == 0).map_err(err)?;
@@ -135,7 +143,7 @@ impl SpeechToText {
             }
             tokens.push(next);
         }
-        let text = self.tokenizer.decode(&tokens[2..], true).map_err(err)?;
+        let text = self.tokenizer.decode(&tokens[self.prefix.len()..], true).map_err(err)?;
         Ok(crate::ui::sanitize(text.trim()))
     }
 }

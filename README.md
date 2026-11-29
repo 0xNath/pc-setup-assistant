@@ -59,8 +59,9 @@ and never changes anything without asking first.
 - Understands natural answers: "yes please", "the one called Maison-Martin",
   "the second one", "I don't know" (it takes the recommended option) and "what
   does that mean?" (it explains).
-- **Voice conversation** on powerful computers: it speaks, and understands
-  spoken answers, offline.
+- **Voice conversation** on powerful computers, in English or French: it
+  speaks (espeak-ng) and understands spoken answers offline (Whisper base.en
+  for English, Whisper small for French, downloaded once and hash-verified).
 - A **built-in AI** (Qwen2.5, run in-process) answers questions in the person's
   own words. Answers on risky topics always carry a fixed safety reminder.
 
