@@ -535,9 +535,9 @@ pub fn bring_files(p: &SystemProfile, dry_run: bool, done: &mut Vec<String>) {
     let home = std::path::PathBuf::from(std::env::var_os("HOME").unwrap_or_default());
     let room = free_space(&home).saturating_sub(2 * windows::GIB);
     let (now, later) = fit(&user.folders, room);
-    ui::say(&format!(
-        "I can bring {}'s files into your Linux folders (each in a \"From Windows\" folder, so nothing of yours is touched):",
-        user.user
+    ui::say(&crate::i18n::tf(
+        "I can bring {v1}'s files into your Linux folders (each in a \"From Windows\" folder, so nothing of yours is touched):",
+        &[("v1", (user.user).to_string().as_str())],
     ));
     for (f, s) in &now {
         ui::bullet(&format!("{f}: {}", ui::friendly_size(*s)));
@@ -545,10 +545,12 @@ pub fn bring_files(p: &SystemProfile, dry_run: bool, done: &mut Vec<String>) {
     let mut external: Option<ExternalDisk> = None;
     if !later.is_empty() {
         let need: u64 = later.iter().map(|f| f.1).sum();
-        ui::say(&format!(
-            "There isn't room in Linux for everything: {} won't fit ({}).",
-            later.iter().map(|f| f.0.as_str()).collect::<Vec<_>>().join(", "),
-            ui::friendly_size(need)
+        ui::say(&crate::i18n::tf(
+            "There isn't room in Linux for everything: {v1} won't fit ({v2}).",
+            &[
+                ("v1", (later.iter().map(|f| f.0.as_str()).collect::<Vec<_>>().join(", ")).to_string().as_str()),
+                ("v2", (ui::friendly_size(need)).to_string().as_str()),
+            ],
         ));
         external = pick_external(need);
         if external.is_none() {
@@ -583,16 +585,22 @@ pub fn bring_files(p: &SystemProfile, dry_run: bool, done: &mut Vec<String>) {
     }
     if let Some(ext) = &external {
         for (f, size) in &later {
-            let dst = ext.mountpoint.join(format!("From Windows ({})", user.user)).join(f);
+            let dst = ext
+                .mountpoint
+                .join(crate::i18n::tf("From Windows ({v1})", &[("v1", (user.user).to_string().as_str())]))
+                .join(f);
             let r = copy_with_progress(&src_home.join(f), &dst, *size, &format!("{f} → {}", ext.label));
             failed += r.failed.len();
             pairs.extend(r.pairs);
         }
     }
-    ui::success(&format!("{} files are now copied.", pairs.len()));
-    done.push(format!("Brought {} files over from Windows", pairs.len()));
+    ui::success(&crate::i18n::tf("{v1} files are now copied.", &[("v1", (pairs.len()).to_string().as_str())]));
+    done.push(crate::i18n::tf("Brought {v1} files over from Windows", &[("v1", (pairs.len()).to_string().as_str())]));
     if failed > 0 {
-        ui::warn(&format!("{failed} file(s) couldn't be copied (they stay on Windows)."));
+        ui::warn(&crate::i18n::tf(
+            "{failed} file(s) couldn't be copied (they stay on Windows).",
+            &[("failed", (failed).to_string().as_str())],
+        ));
     }
     actions::close_windows();
     offer_free_windows(&w, &pairs, dry_run, done);
@@ -611,12 +619,15 @@ fn pick_external(need: u64) -> Option<ExternalDisk> {
     for _ in 0..3 {
         let disks: Vec<ExternalDisk> = external_disks().into_iter().filter(|d| d.free >= need).collect();
         if let Some(d) = disks.first() {
-            ui::success(&format!("I'll use \"{}\" ({} free).", d.label, ui::friendly_size(d.free)));
+            ui::success(&crate::i18n::tf(
+                "I'll use \"{disk}\" ({free} free).",
+                &[("disk", &d.label), ("free", &ui::friendly_size(d.free))],
+            ));
             return Some(d.clone());
         }
-        ui::say(&format!(
-            "Plug in the USB disk now (it needs at least {} free) and wait until it opens on the screen.",
-            ui::friendly_size(need)
+        ui::say(&crate::i18n::tf(
+            "Plug in the USB disk now (it needs at least {v1} free) and wait until it opens on the screen.",
+            &[("v1", (ui::friendly_size(need)).to_string().as_str())],
         ));
         if !ui::ask_yes_no("win-external-ready", "Is it plugged in?", true, "") {
             return None;
@@ -663,7 +674,10 @@ fn offer_free_windows(
         return;
     }
     let outs = actions::execute_batch(
-        &format!("{} originals have an identical copy. Here's what I'll do:", ok.len()),
+        &crate::i18n::tf(
+            "{v1} originals have an identical copy. Here's what I'll do:",
+            &[("v1", (ok.len()).to_string().as_str())],
+        ),
         &list,
         dry_run,
     );
