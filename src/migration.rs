@@ -216,19 +216,33 @@ pub fn make_room(p: &SystemProfile, dry_run: bool, done: &mut Vec<String>) {
     let mut w = w;
     for round in 0..3 {
         let Some(min) = check(&w, false) else { return };
-        if round == 0
+        let is_too_full =
+            matches!(windows::plan_room(&w, min, windows::unallocated_after(&w)), RoomPlan::TooFull { .. });
+        // Look inside the first time (to show the person their files), and
+        // again after a cleanup that wasn't enough (to offer what's left).
+        if (round == 0 || is_too_full)
             && let Some(look) = look_inside(&w, dry_run, done)
         {
-            for u in &look.users {
-                ui::say(&crate::i18n::tf(
-                    "{user}'s files on Windows ({size} in all):",
-                    &[("user", &u.user), ("size", &ui::friendly_size(u.total()))],
-                ));
-                for (f, size) in &u.folders {
-                    ui::bullet(&format!("{f}: {}", ui::friendly_size(*size)));
+            if round == 0 {
+                for u in &look.users {
+                    ui::say(&crate::i18n::tf(
+                        "{user}'s files on Windows ({size} in all):",
+                        &[("user", &u.user), ("size", &ui::friendly_size(u.total()))],
+                    ));
+                    for (f, size) in &u.folders {
+                        ui::bullet(&format!("{f}: {}", ui::friendly_size(*size)));
+                    }
                 }
             }
-            if let RoomPlan::TooFull { .. } = windows::plan_room(&w, min, windows::unallocated_after(&w)) {
+            if is_too_full {
+                if round == 0 {
+                    ui::say(&crate::i18n::tf(
+                        "Windows is quite full: Linux needs at least {v1}, so some room has to be freed first.",
+                        &[("v1", (ui::friendly_size(windows::LINUX_MIN)).to_string().as_str())],
+                    ));
+                } else {
+                    ui::say("That helped, but it's not quite enough room yet.");
+                }
                 if cleanup(&w, &look, dry_run, done) {
                     continue;
                 }
@@ -249,7 +263,7 @@ pub fn make_room(p: &SystemProfile, dry_run: bool, done: &mut Vec<String>) {
                 too_full(&w, min);
                 return;
             }
-            RoomPlan::Shrink { new_size, free, half } => {
+            RoomPlan::Shrink { new_size, free, ideal } => {
                 ui::say(&crate::i18n::tf(
                     "My plan: Windows goes from {v1} to {v2}, and Linux gets {v3}.",
                     &[
@@ -258,8 +272,8 @@ pub fn make_room(p: &SystemProfile, dry_run: bool, done: &mut Vec<String>) {
                         ("v3", (ui::friendly_size(free)).to_string().as_str()),
                     ],
                 ));
-                if !half {
-                    ui::info("That's less than half the disk, because Windows is quite full.");
+                if !ideal {
+                    ui::info("That's less than I'd like, because Windows is quite full, but it's enough to start.");
                 }
                 if shrink(&w, new_size, dry_run, done) {
                     // Refresh sizes from the kernel and confirm the result.
@@ -298,12 +312,14 @@ pub fn make_room(p: &SystemProfile, dry_run: bool, done: &mut Vec<String>) {
 }
 
 fn too_full(w: &WindowsPartition, min: u64) {
-    let can_free = w.size.saturating_sub(min + windows::margin(min));
+    let can_free = w.size.saturating_sub(min + windows::margin(min)) + windows::unallocated_after(w);
     ui::say(&crate::i18n::tf(
-        "Windows is too full to leave enough room for Linux: I could only free {v1}, and Linux needs at least {v2}.",
+        "Windows is too full to leave enough room for Linux: I could only free {v1}, and Linux needs at least {v2}. \
+         About {v3} more has to go from Windows first.",
         &[
             ("v1", (ui::friendly_size(can_free)).to_string().as_str()),
             ("v2", (ui::friendly_size(windows::LINUX_MIN)).to_string().as_str()),
+            ("v3", (ui::friendly_size(windows::LINUX_MIN.saturating_sub(can_free))).to_string().as_str()),
         ],
     ));
     ui::bullet("Move big files (videos, photos) to a USB disk, then delete them from Windows.");

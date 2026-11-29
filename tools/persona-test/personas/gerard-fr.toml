@@ -1,0 +1,38 @@
+name = "Gérard, 69 (en français)"
+summary = "Le même Gérard, en français : il veut essayer Linux à côté de Windows en gardant Windows et ses fichiers. Il a une copie de ses photos sur une clé USB. Nécessite le faux disque Windows (tools/vm/vm.sh windows-disk debian)."
+lang = "fr"
+level = 1
+style = "polite"
+admin_password = "sunflower"
+
+[answers]
+mode = "pick:Windows"
+win-mode = "pick:1"
+win-look = "yes"
+win-backup = "yes"
+win-power = "yes"
+win-cleanup = "dontknow"
+
+[expect]
+plain_language = true
+voice_offered = false
+max_reasks = 3
+max_words_between_prompts = 180  # French runs about 10% longer
+max_minutes = 20
+
+[[check]]
+name = "Windows got smaller (about half of the 40 GB disk)"
+cmd = "test $(lsblk -bno SIZE /dev/vdb3) -lt 22000000000"
+
+[[check]]
+name = "Windows is still healthy"
+# --force: after a resize, Windows is (rightly) asked to check its disk at next start.
+cmd = "echo sunflower | sudo -S -p '' ntfsresize --info --force --no-progress-bar /dev/vdb3 | grep -q 'You might resize'"
+
+[[check]]
+name = "All 220 of Odette's files are still there"
+cmd = "echo sunflower | sudo -S -p '' sh -c 'mount --mkdir -t ntfs3 -o ro /dev/vdb3 /run/chk && find /run/chk/Users/Odette -type f | wc -l > /tmp/n; umount /run/chk' && test $(cat /tmp/n) -eq 220"
+
+[[check]]
+name = "About 20 GB are free for Linux"
+cmd = "test $(echo sunflower | sudo -S -p '' sfdisk -F /dev/vdb | head -1 | awk -F', ' '{print $2}' | cut -d' ' -f1) -gt 21000000000"

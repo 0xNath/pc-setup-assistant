@@ -114,8 +114,9 @@ pub fn parse_ntfsresize_info(out: &str) -> NtfsState {
 pub enum RoomPlan {
     /// Free space already there (e.g. Windows was shrunk before).
     AlreadyEnough { free: u64 },
-    /// Shrink Windows to `new_size`, freeing `free` for Linux.
-    Shrink { new_size: u64, free: u64, half: bool },
+    /// Shrink Windows to `new_size`, freeing `free` for Linux. `ideal`: Linux
+    /// gets what we aim for (half the disk, and never less than `LINUX_MIN`).
+    Shrink { new_size: u64, free: u64, ideal: bool },
     /// Windows is too full: we need `missing` more bytes freed first.
     TooFull { missing: u64 },
 }
@@ -129,24 +130,25 @@ pub fn margin(min: u64) -> u64 {
     (min / 10).max(4 * GIB)
 }
 
-/// Aims for half the disk for Linux; settles for less (but at least
-/// `LINUX_MIN`) when Windows can't shrink that far.
+/// Aims for half the disk for Linux (but never less than `LINUX_MIN`: on a
+/// small disk, half may not be enough); settles for less, down to
+/// `LINUX_MIN`, when Windows can't shrink that far.
 pub fn plan_room(w: &WindowsPartition, min: u64, unallocated_after: u64) -> RoomPlan {
-    let half = w.disk_size / 2;
-    if unallocated_after >= half && unallocated_after >= LINUX_MIN {
+    let target = (w.disk_size / 2).max(LINUX_MIN);
+    if unallocated_after >= target {
         return RoomPlan::AlreadyEnough { free: unallocated_after };
     }
     let floor = min + margin(min);
-    let wanted_free = half.saturating_sub(unallocated_after);
+    let wanted_free = target - unallocated_after;
     let align = |b: u64| b / MIB * MIB;
     if w.size.saturating_sub(wanted_free) >= floor {
         let new_size = align(w.size - wanted_free);
-        return RoomPlan::Shrink { new_size, free: w.size - new_size + unallocated_after, half: true };
+        return RoomPlan::Shrink { new_size, free: w.size - new_size + unallocated_after, ideal: true };
     }
     let possible = w.size.saturating_sub(floor) + unallocated_after;
     if possible >= LINUX_MIN {
         let new_size = align(floor.next_multiple_of(MIB));
-        return RoomPlan::Shrink { new_size, free: w.size - new_size + unallocated_after, half: false };
+        return RoomPlan::Shrink { new_size, free: w.size - new_size + unallocated_after, ideal: false };
     }
     RoomPlan::TooFull { missing: LINUX_MIN - possible }
 }
@@ -356,8 +358,8 @@ mod tests {
     fn plans_half_when_possible() {
         let w = win(236 * GIB, 256 * GIB);
         match plan_room(&w, 40 * GIB, 0) {
-            RoomPlan::Shrink { new_size, free, half } => {
-                assert!(half);
+            RoomPlan::Shrink { new_size, free, ideal } => {
+                assert!(ideal);
                 assert_eq!(free, 128 * GIB);
                 assert_eq!(new_size, 108 * GIB);
             }
@@ -369,14 +371,28 @@ mod tests {
     fn settles_for_less_or_says_too_full() {
         let w = win(236 * GIB, 256 * GIB);
         match plan_room(&w, 180 * GIB, 0) {
-            RoomPlan::Shrink { half, free, new_size } => {
-                assert!(!half);
+            RoomPlan::Shrink { ideal, free, new_size } => {
+                assert!(!ideal);
                 assert!(free >= LINUX_MIN && new_size >= 180 * GIB + margin(180 * GIB));
             }
             p => panic!("{p:?}"),
         }
         assert!(matches!(plan_room(&w, 220 * GIB, 0), RoomPlan::TooFull { .. }));
         assert!(matches!(plan_room(&w, 40 * GIB, 128 * GIB), RoomPlan::AlreadyEnough { .. }));
+    }
+
+    #[test]
+    fn small_disk_still_gives_linux_its_minimum() {
+        // 32 GiB disk: half (16 GiB) is not enough for Linux; aim for 20.
+        let w = win(31 * GIB, 32 * GIB);
+        match plan_room(&w, 4 * GIB, 0) {
+            RoomPlan::Shrink { free, ideal, .. } => assert!(ideal && free >= LINUX_MIN, "{free}"),
+            p => panic!("{p:?}"),
+        }
+        // 24 GiB disk with 4 GiB in use: 8 GiB must stay for Windows, so
+        // only ~15.7 GiB could be freed. That's too little: say so.
+        let w = win(23 * GIB + 700 * MIB, 24 * GIB);
+        assert!(matches!(plan_room(&w, 4 * GIB, 0), RoomPlan::TooFull { .. }));
     }
 
     #[test]

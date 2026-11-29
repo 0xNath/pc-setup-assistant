@@ -1758,3 +1758,17 @@ fr: {v1} originaux ont une copie identique. Voici ce que je vais faire :
 
 en: Done. That space is now free on Windows: "make room for Linux" can give it to Linux.
 fr: C'est fait. Cette place est maintenant libre sur Windows : « faire de la place pour Linux » peut la donner à Linux.
+
+# ---------------------------------------------------------------- moving from Windows: too full (#16)
+
+en: Windows is quite full: Linux needs at least {v1}, so some room has to be freed first.
+fr: Windows est assez rempli : Linux a besoin d'au moins {v1}, il faut donc d'abord libérer un peu de place.
+
+en: That helped, but it's not quite enough room yet.
+fr: Cela a aidé, mais ce n'est pas encore tout à fait assez de place.
+
+en: That's less than I'd like, because Windows is quite full, but it's enough to start.
+fr: C'est moins que ce que j'aimerais, car Windows est assez rempli, mais c'est assez pour commencer.
+
+en: Windows is too full to leave enough room for Linux: I could only free {v1}, and Linux needs at least {v2}. About {v3} more has to go from Windows first.
+fr: Windows est trop rempli pour laisser assez de place à Linux : je ne pourrais libérer que {v1}, et Linux a besoin d'au moins {v2}. Il faut d'abord retirer environ {v3} de plus de Windows.
