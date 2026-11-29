@@ -137,8 +137,9 @@ impl Intent {
         }
     }
 
+    /// Only a yes (or Enter on a "[Y/n]" prompt, for non-beginners) is agreement.
     pub fn is_consent(&self) -> bool {
-        matches!(self, Intent::Yes | Intent::Default | Intent::DontKnow)
+        matches!(self, Intent::Yes | Intent::Default)
     }
 }
 
