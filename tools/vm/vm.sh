@@ -6,6 +6,7 @@
 #   tools/vm/vm.sh provision debian           # NetworkManager + simulated Wi-Fi + the binary
 #   tools/vm/vm.sh snapshot debian            # remember this clean state
 #   tools/vm/vm.sh reset debian               # go back to it (before each persona)
+#   tools/vm/vm.sh push debian <binary>       # install another build (e.g. a branch's) into the VM
 #   tools/vm/vm.sh ssh debian [command...]    # log in as the test user "alex"
 #   tools/vm/vm.sh stop debian
 #
@@ -55,8 +56,10 @@ wait_ssh() {
 }
 
 stop_vm() {
-  if [ -f "$D/qemu.pid" ] && kill "$(cat "$D/qemu.pid")" 2>/dev/null; then
-    while kill -0 "$(cat "$D/qemu.pid")" 2>/dev/null; do sleep 0.5; done
+  local pid
+  pid=$(cat "$D/qemu.pid" 2>/dev/null) || return 0
+  if kill "$pid" 2>/dev/null; then
+    while kill -0 "$pid" 2>/dev/null; do sleep 0.5; done
   fi
   rm -f "$D/qemu.pid"
 }
@@ -127,7 +130,14 @@ reset)
   for _ in $(seq 1 30); do "${SSH[@]}" 'systemctl is-active -q pcsa-wifi-sim' && break; sleep 2; done
   echo "$d reset"
   ;;
+push)
+  # Replace the installed assistant (after a reset, since resets restore the snapshot's copy).
+  BIN="${1:?usage: vm.sh push <distro> <binary>}"
+  scp "${SSH_OPTS[@]}" -P "$PORT" "$BIN" alex@127.0.0.1:pc-setup-assistant.new
+  "${SSH[@]}" "echo sunflower | sudo -S -p '' install -m 755 pc-setup-assistant.new /usr/local/bin/pc-setup-assistant && rm pc-setup-assistant.new && sudo -k"
+  echo "$d: installed $(basename "$BIN")"
+  ;;
 ssh) exec "${SSH[@]}" "$@" ;;
 stop) stop_vm; echo "$d stopped" ;;
-*) sed -n '2,16p' "$0" ;;
+*) sed -n '2,17p' "$0" ;;
 esac
