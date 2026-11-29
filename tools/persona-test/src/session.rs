@@ -230,6 +230,17 @@ pub fn run(persona: &Persona, o: &Options) -> Result<Transcript, String> {
             events.push(Event::Marker { t: t(), kind: kind.clone(), id: id.clone() });
             match kind.as_str() {
                 "voice-on" => voice_on = true,
+                "secret" => {
+                    let p = persona
+                        .wifi_passwords
+                        .get(wifi_tries)
+                        .or(persona.wifi_passwords.last())
+                        .cloned()
+                        .unwrap_or_default();
+                    wifi_tries += 1;
+                    events.push(Event::Secret { t: t(), what: "wifi".into() });
+                    send(&mut writer, &p, &mut Vec::new());
+                }
                 "listen" => {
                     if let (Some(text), Some(dir)) = (speak_next.take(), &o.mic_dir)
                         && let Err(e) = speak_into_mic(dir, &text)
