@@ -86,6 +86,15 @@ struct Ctx {
     index_refreshed: bool,
 }
 
+const MAX_QUESTIONS_PER_TOPIC: usize = 3;
+
+/// Is this a real question, or a way of saying "no question" ("no thanks",
+/// "I don't know", "nothing", or nothing at all)?
+fn is_a_question(answer: &str) -> bool {
+    use crate::answers::{Reply, yes_no};
+    !answer.trim().is_empty() && !matches!(yes_no(answer), Reply::No | Reply::DontKnow | Reply::Default)
+}
+
 /// Always added after AI answers on risky topics: a small model must never be
 /// the only voice on something that can destroy data.
 fn safety_note(topic: &str, reply: &str) -> Option<&'static str> {
@@ -194,7 +203,9 @@ impl Ctx {
             return;
         }
         let mut first = true;
-        loop {
+        // A few follow-ups per topic: a misheard or confused answer must never
+        // turn into an endless question-and-answer loop.
+        for _ in 0..MAX_QUESTIONS_PER_TOPIC {
             let q = ui::ask_text(
                 &format!("question-{topic}"),
                 &format!(
@@ -207,7 +218,7 @@ impl Ctx {
                     ui::dim("(ask in your own words, or just press Enter to continue)")
                 ),
             );
-            if q.is_empty() || matches!(crate::answers::yes_no(&q), crate::answers::Reply::No) {
+            if !is_a_question(&q) {
                 return;
             }
             let prompt = if first && !context.is_empty() {
@@ -1250,6 +1261,14 @@ fn software_step(ctx: &mut Ctx) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn saying_no_ends_the_questions() {
+        for no in ["", "no thanks", "I don't know", "Je ne sais pas", "non merci", "nothing"] {
+            assert!(!is_a_question(no), "{no}");
+        }
+        assert!(is_a_question("How do I make the text bigger?"));
+    }
 
     #[test]
     fn partitioning_answers_always_carry_a_warning() {
