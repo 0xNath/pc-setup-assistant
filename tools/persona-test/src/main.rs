@@ -167,6 +167,8 @@ fn main() -> ExitCode {
             ("PCSA_TEST_MARKERS".to_string(), "1".to_string()),
             ("COLUMNS".into(), "80".into()),
             ("TERM".into(), "xterm-256color".into()),
+            // The persona's language, whatever the tester's own locale is.
+            ("LC_ALL".into(), if p.lang == "fr" { "fr_FR.UTF-8" } else { "C.UTF-8" }.into()),
         ];
         if p.speaks {
             let _ = std::fs::create_dir_all(&a.mic_dir);

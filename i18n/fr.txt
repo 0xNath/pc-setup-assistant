@@ -1,0 +1,1659 @@
+# French translations of PC Setup Assistant.
+#
+# Each entry: an "en:" line (the exact English sentence used in the code) and
+# the "fr:" line right after it. Placeholders like {ssid} must be kept as is.
+# "\n" is a line break. Polite "vous" throughout: many readers are elderly.
+# Sentences missing here are simply shown in English.
+
+# ---------------------------------------------------------------- greetings & levels
+
+en: Hello, and welcome! I'm your PC Setup Assistant.
+fr: Bonjour, et bienvenue ! Je suis votre assistant : je suis là pour bien préparer cet ordinateur avec vous.
+
+en: I'll help you get this computer comfortable, fast and safe, one step at a time.
+fr: Je vais vous aider à rendre cet ordinateur agréable, rapide et sûr, une étape à la fois.
+
+en: I'll always explain what I'm about to do and ask before changing anything.
+fr: Je vous expliquerai toujours ce que je vais faire, et je vous demanderai avant de changer quoi que ce soit.
+
+en: Practice mode: I'll show you every step, but won't change anything.
+fr: Mode entraînement : je vous montre chaque étape, mais je ne change rien.
+
+en: First, so I can explain things the right way: how comfortable are you with computers?
+fr: Pour commencer, afin de bien vous expliquer les choses : êtes-vous à l'aise avec les ordinateurs ?
+
+en: I'm new to computers (or I've hardly ever used one)
+fr: Je débute (ou je ne m'en suis presque jamais servi)
+
+en: I know the basics
+fr: Je connais les bases
+
+en: I'm comfortable with technical things
+fr: Je suis à l'aise avec la technique
+
+en: There's no wrong answer! It just helps me choose simple words, or go faster. Pick the number that sounds most like you.
+fr: Il n'y a pas de mauvaise réponse ! Cela m'aide juste à choisir des mots simples, ou à aller plus vite. Choisissez le numéro qui vous ressemble le plus.
+
+en: Wonderful, we'll go gently. I'll ask a few simple questions. You can answer in your own words, like "yes please" or "no thank you". If something isn't clear, just ask "what does that mean?".
+fr: Très bien, nous irons doucement. Je vais vous poser quelques questions simples. Vous pouvez répondre avec vos propres mots, comme « oui, volontiers » ou « non merci ». Si quelque chose n'est pas clair, demandez simplement « qu'est-ce que ça veut dire ? ».
+
+en: Your computer
+fr: Votre ordinateur
+
+en: Getting to know your computer
+fr: Faisons connaissance avec votre ordinateur
+
+en: Your computer runs {name}, with {v1} of memory and {v2} of storage.
+fr: Votre ordinateur fonctionne avec {name}, avec {v1} de mémoire et {v2} de stockage.
+
+en: It's a modest computer, so I'll choose programs that keep it quick.
+fr: C'est un ordinateur modeste : je choisirai des programmes qui le laissent rapide.
+
+en: This is a modest machine, so I'll favor lightweight choices that keep it snappy.
+fr: C'est une machine modeste : je privilégierai des choix légers pour qu'elle reste réactive.
+
+en: Your computer uses NixOS, which can always go back to an earlier version. That makes it very safe to change.
+fr: Votre ordinateur utilise NixOS, qui peut toujours revenir à une version précédente. On peut donc le modifier sans crainte.
+
+en: NixOS detected: I'll declare changes in /etc/nixos/pc-setup-assistant.nix and apply them with nixos-rebuild.
+fr: NixOS détecté : je déclarerai les changements dans /etc/nixos/pc-setup-assistant.nix et je les appliquerai avec nixos-rebuild.
+
+en: Your computer's system is locked against accidents. I'll add programs from the Flathub app store.
+fr: Le système de votre ordinateur est protégé contre les fausses manipulations. J'ajouterai des programmes depuis la boutique Flathub.
+
+en: Atomic system detected (read-only image): apps will come from Flathub, per user.
+fr: Système atomique détecté (image en lecture seule) : les applications viendront de Flathub, par utilisateur.
+
+en: You're on {name}, a system made for gaming. I'll include games and gaming tools in my suggestions.
+fr: Vous êtes sur {name}, un système fait pour le jeu. J'inclurai des jeux et des outils de jeu dans mes suggestions.
+
+# ---------------------------------------------------------------- menu
+
+en: What would you like to do today?
+fr: Que souhaitez-vous faire aujourd'hui ?
+
+en: Set up my computer, step by step
+fr: Configurer mon ordinateur, étape par étape
+
+en: My computer is already set up: add useful extras (passwords, phone, email, WhatsApp...)
+fr: Mon ordinateur est déjà configuré : ajouter des choses utiles (mots de passe, téléphone, e-mail, WhatsApp...)
+
+en: Both: set up first, then the extras
+fr: Les deux : d'abord configurer, puis les ajouts
+
+en: Nothing today, thank you
+fr: Rien aujourd'hui, merci
+
+en: The step-by-step setup covers the internet, safety and programs. The extras are handy additions for daily life.
+fr: Les réglages pas à pas s'occupent d'internet, de la sécurité et des programmes. Les ajouts sont des petits plus pratiques au quotidien.
+
+en: That's perfectly fine. I'm here whenever you need me.
+fr: C'est parfait. Je suis là dès que vous avez besoin de moi.
+
+en: Useful extras
+fr: Ajouts utiles
+
+en: Qubes OS
+fr: Qubes OS
+
+en: Save points
+fr: Points de sauvegarde
+
+en: Keeping it quick and steady
+fr: Rapide et stable
+
+en: Programs
+fr: Programmes
+
+en: Anything else?
+fr: Autre chose ?
+
+en: All set
+fr: C'est terminé
+
+en: We didn't change anything today, and that's perfectly fine.
+fr: Nous n'avons rien changé aujourd'hui, et c'est très bien ainsi.
+
+en: Here's what we did together:
+fr: Voici ce que nous avons fait ensemble :
+
+en: Thank you for your trust. Enjoy your computer, and come back any time you need a hand!
+fr: Merci de votre confiance. Profitez bien de votre ordinateur, et revenez quand vous voulez si vous avez besoin d'aide !
+
+en: No problem, we can stop here. Take care, and come back any time!
+fr: Pas de souci, nous pouvons nous arrêter là. Prenez soin de vous, et revenez quand vous voulez !
+
+# ---------------------------------------------------------------- questions to the AI
+
+en: your computer
+fr: votre ordinateur
+
+en: save points
+fr: les points de sauvegarde
+
+en: snapshots
+fr: les instantanés
+
+en: stability and performance
+fr: la stabilité et les performances
+
+en: partitioning
+fr: le partitionnement
+
+en: the programs we just picked
+fr: les programmes que nous venons de choisir
+
+en: Do you have a question about {topic}?
+fr: Avez-vous une question sur {topic} ?
+
+en: Anything else you'd like to know?
+fr: Voulez-vous savoir autre chose ?
+
+en: (ask in your own words, or just press Enter to continue)
+fr: (posez votre question avec vos mots, ou appuyez simplement sur Entrée pour continuer)
+
+en: (One moment, I'm still getting ready...)
+fr: (Un instant, je me prépare encore...)
+
+en: My built-in AI couldn't start ({v1}). I'll continue with my built-in guidance.
+fr: Mon IA intégrée n'a pas pu démarrer ({v1}). Je continue avec mes explications habituelles.
+
+en: My built-in AI stopped unexpectedly. I'll continue with my built-in guidance.
+fr: Mon IA intégrée s'est arrêtée de façon inattendue. Je continue avec mes explications habituelles.
+
+en: Sorry, my AI ran into a problem ({v1}).
+fr: Désolé, mon IA a rencontré un problème ({v1}).
+
+en: Please remember: changing partitions erases the data on them. Back up your files first, and change the disk your system runs from only with a USB installer.
+fr: Rappel important : modifier les partitions efface les données qu'elles contiennent. Sauvegardez d'abord vos fichiers, et ne modifiez le disque du système qu'avec une clé USB d'installation.
+
+en: Before running anything that formats, erases or deletes, make sure you have a backup.
+fr: Avant de lancer quoi que ce soit qui formate, efface ou supprime, assurez-vous d'avoir une sauvegarde.
+
+# ---------------------------------------------------------------- AI download
+
+en: Now that you're online, I can get a little extra brain ({v1}), so you can ask me anything in your own words. It stays on this computer and works without the internet.
+fr: Maintenant que vous êtes connecté, je peux récupérer un petit cerveau en plus ({v1}), pour que vous puissiez me poser n'importe quelle question avec vos mots. Il reste sur cet ordinateur et fonctionne sans internet.
+
+en: Now that you're online, I can download my built-in AI ({v1}, one time only).\nIt then runs entirely on this computer, offline, and lets you ask me anything in your own words.
+fr: Maintenant que vous êtes connecté, je peux télécharger mon IA intégrée ({v1}, une seule fois).\nElle fonctionne ensuite entièrement sur cet ordinateur, hors ligne, et vous permet de me poser n'importe quelle question.
+
+en: Shall I download it now?
+fr: Je la télécharge maintenant ?
+
+en: It's a one-time download. Afterwards, you can ask me questions in your own words, and it never needs the internet again.
+fr: C'est un téléchargement unique. Ensuite, vous pourrez me poser des questions avec vos mots, sans jamais avoir besoin d'internet.
+
+en: No problem. You can do it later with: pc-setup-assistant --download-model
+fr: Pas de souci. Vous pourrez le faire plus tard avec : pc-setup-assistant --download-model
+
+en: Downloaded and checked.
+fr: Téléchargé et vérifié.
+
+en: Gave me a little extra brain, so you can ask me questions
+fr: Je me suis offert un petit cerveau en plus, pour répondre à vos questions
+
+en: Installed the built-in AI ({v1})
+fr: IA intégrée installée ({v1})
+
+en: The download didn't succeed: {v1}. We'll continue without it.
+fr: Le téléchargement n'a pas abouti : {v1}. Nous continuons sans.
+
+en: Integrity verified (SHA-256 matches the pinned value).
+fr: Intégrité vérifiée (le SHA-256 correspond à la valeur attendue).
+
+en: (This computer has too little memory for my built-in AI ({v1} needs {v2} MB of RAM), so I'll use my built-in guidance.)
+fr: (Cet ordinateur a trop peu de mémoire pour mon IA intégrée ({v1} demande {v2} Mo de RAM) : j'utiliserai mes explications habituelles.)
+
+en: My built-in AI ({v1}) runs entirely on this computer. Nothing leaves it.
+fr: Mon IA intégrée ({v1}) fonctionne entièrement sur cet ordinateur. Rien n'en sort.
+
+en: (My built-in AI isn't downloaded yet ({v1}). Once you're online I can fetch it for you.)
+fr: (Mon IA intégrée n'est pas encore téléchargée ({v1}). Une fois connecté, je pourrai la récupérer.)
+
+en: Local AI server ready with model '{v1}'.
+fr: Serveur d'IA local prêt avec le modèle « {v1} ».
+
+en: The local AI server is running, but model '{v1}' isn't installed.
+fr: Le serveur d'IA local fonctionne, mais le modèle « {v1} » n'est pas installé.
+
+en: Continue without AI
+fr: Continuer sans IA
+
+en: Which installed model would you like me to use?
+fr: Quel modèle installé dois-je utiliser ?
+
+en: I couldn't reach the AI server at {v1} ({v2}). I'll continue with my built-in guidance.
+fr: Je n'ai pas pu joindre le serveur d'IA à {v1} ({v2}). Je continue avec mes explications habituelles.
+
+# ---------------------------------------------------------------- voice
+
+en: Your computer is powerful enough for us to talk out loud. Would you like to speak with me instead of typing?
+fr: Votre ordinateur est assez puissant pour que nous parlions à voix haute. Voulez-vous me parler au lieu d'écrire ?
+
+en: I'd read my questions aloud, and you'd answer with your voice using the microphone. Everything stays on this computer. You can still type whenever you prefer.
+fr: Je lirais mes questions à voix haute, et vous répondriez de vive voix grâce au micro. Tout reste sur cet ordinateur. Vous pourrez toujours écrire si vous préférez.
+
+en: I'll set up our voice chat as soon as we're connected to the internet. Let's type for now.
+fr: J'installerai notre conversation à voix haute dès que nous serons connectés à internet. Écrivons pour l'instant.
+
+en: To speak out loud, I need a voice:
+fr: Pour parler à voix haute, j'ai besoin d'une voix :
+
+en: To understand your voice, I need a speech-recognition file ({v1}, one time only, it stays on this computer).
+fr: Pour comprendre votre voix, j'ai besoin d'un fichier de reconnaissance vocale ({v1}, une seule fois, il reste sur cet ordinateur).
+
+en: speech recognition
+fr: reconnaissance vocale
+
+en: The download didn't succeed ({v1}). Let's keep typing.
+fr: Le téléchargement n'a pas abouti ({v1}). Continuons à écrire.
+
+en: Getting my ears ready
+fr: Je prépare mes oreilles
+
+en: Lovely, I can hear you now. When I ask something, press Enter, then speak.
+fr: Parfait, je vous entends maintenant. Quand je pose une question, appuyez sur Entrée, puis parlez.
+
+en: Voice couldn't start ({v1}). Let's keep typing.
+fr: La voix n'a pas pu démarrer ({v1}). Continuons à écrire.
+
+en: (press Enter and speak, or type your answer)
+fr: (appuyez sur Entrée et parlez, ou écrivez votre réponse)
+
+en: 🎤 I'm listening...
+fr: 🎤 Je vous écoute...
+
+en: You said:
+fr: Vous avez dit :
+
+en: I didn't hear anything. You can also type your answer.
+fr: Je n'ai rien entendu. Vous pouvez aussi écrire votre réponse.
+
+en: I couldn't use the microphone: {e}.
+fr: Je n'ai pas pu utiliser le micro : {e}.
+
+en: Understanding what you said
+fr: Je comprends ce que vous avez dit
+
+# ---------------------------------------------------------------- Wi-Fi
+
+en: Wi-Fi
+fr: Wi-Fi
+
+en: Do you need any help setting up your Wi-Fi?
+fr: Avez-vous besoin d'aide pour le Wi-Fi ?
+
+en: Wi-Fi is how your computer connects to the internet without a cable. I can show you the networks nearby and help you join yours.
+fr: Le Wi-Fi permet à votre ordinateur d'aller sur internet sans câble. Je peux vous montrer les réseaux proches et vous aider à rejoindre le vôtre.
+
+en: On Qubes, Wi-Fi is handled by the network box (sys-net): use the network icon at the top right.
+fr: Sur Qubes, le Wi-Fi est géré par la boîte réseau (sys-net) : utilisez l'icône réseau en haut à droite.
+
+en: I can't manage the Wi-Fi on this computer: a tool it needs is missing. A network cable plugged into your internet box works in the meantime.
+fr: Je ne peux pas gérer le Wi-Fi de cet ordinateur : il manque un outil. En attendant, un câble réseau branché sur votre box internet fonctionne.
+
+en: I manage Wi-Fi through NetworkManager, which doesn't seem to be installed here.\nMost desktop distributions include it; you can also connect with an Ethernet cable for now.
+fr: Je gère le Wi-Fi grâce à NetworkManager, qui ne semble pas installé ici.\nLa plupart des distributions de bureau l'incluent ; vous pouvez aussi vous connecter par câble Ethernet en attendant.
+
+en: Good news: you're already connected to the internet.
+fr: Bonne nouvelle : vous êtes déjà connecté à internet.
+
+en: Would you still like to see nearby networks (to switch, for example)?
+fr: Voulez-vous quand même voir les réseaux proches (pour en changer, par exemple) ?
+
+en: You're online already, so you don't need to do anything. Say yes only if you want to change to another network.
+fr: Vous êtes déjà connecté, vous n'avez donc rien à faire. Répondez oui seulement si vous voulez changer de réseau.
+
+en: Your Wi-Fi is currently switched off.
+fr: Votre Wi-Fi est actuellement éteint.
+
+en: I can't find a Wi-Fi adapter in this computer (or its driver isn't loaded).\nAn Ethernet cable is a good way to get online in the meantime.
+fr: Je ne trouve pas de carte Wi-Fi dans cet ordinateur (ou son pilote n'est pas chargé).\nUn câble Ethernet est une bonne solution en attendant.
+
+en: Looking for networks around you...
+fr: Je cherche les réseaux autour de vous...
+
+en: Your Wi-Fi works, but I can't see any network right now. If you're far from the router, try moving closer, then run me again.
+fr: Votre Wi-Fi fonctionne, mais je ne vois aucun réseau pour l'instant. Si vous êtes loin de la box, rapprochez-vous, puis relancez-moi.
+
+en: Here are the Wi-Fi networks I can see. The closest ones are at the top. Yours usually has the name written on a sticker on your internet box.
+fr: Voici les réseaux Wi-Fi que je vois. Les plus proches sont en haut. Le nom du vôtre est généralement écrit sur une étiquette collée sur votre box internet.
+
+en: Here are the networks I can see, closest (strongest signal) first:
+fr: Voici les réseaux que je vois, les plus proches (meilleur signal) d'abord :
+
+en: None of these, thanks
+fr: Aucun de ceux-là, merci
+
+en: Which one would you like to join?
+fr: Lequel voulez-vous rejoindre ?
+
+en: Each line is a Wi-Fi network. "Secured" ones need a password; "open" ones don't, but are less private. Type the number of your network, or its name.
+fr: Chaque ligne est un réseau Wi-Fi. Les réseaux « protégés » demandent un mot de passe ; les réseaux « ouverts » non, mais ils sont moins privés. Tapez le numéro de votre réseau, ou son nom.
+
+en: very close
+fr: très proche
+
+en: nearby
+fr: proche
+
+en: a bit far
+fr: un peu loin
+
+en: far away
+fr: loin
+
+en: secured
+fr: protégé
+
+en: open
+fr: ouvert
+
+en: ← connected
+fr: ← connecté
+
+en: Your account isn't allowed to change the network on this computer. Ask the person who set it up to help.
+fr: Votre compte n'a pas le droit de changer le réseau sur cet ordinateur. Demandez de l'aide à la personne qui l'a installé.
+
+en: Your computer may first ask for your own password (the one you use to log in), to allow the change.
+fr: Votre ordinateur vous demandera peut-être d'abord votre propre mot de passe (celui de votre session), pour autoriser le changement.
+
+en: This network is open: people nearby could see what you do on it. Prefer websites starting with https.
+fr: Ce réseau est ouvert : des personnes à proximité pourraient voir ce que vous y faites. Préférez les sites qui commencent par https.
+
+en: Next, you'll be asked for the Wi-Fi password of "{v1}". It's often written on a sticker on your internet box. I never see or keep it: it goes straight to your computer's network settings.
+fr: Ensuite, on vous demandera le mot de passe Wi-Fi de « {v1} ». Il est souvent écrit sur une étiquette collée sur votre box internet. Je ne le vois pas et je ne le garde pas : il va directement dans les réglages réseau de votre ordinateur.
+
+en: Connecting can take up to 30 seconds.
+fr: La connexion peut prendre jusqu'à 30 secondes.
+
+en: Checking the internet connection...
+fr: Je vérifie la connexion à internet...
+
+en: You're online!
+fr: Vous êtes connecté !
+
+en: You're connected to the network, but the internet isn't reachable yet. Some networks (cafés, hotels) show a login page first: open your web browser to see it.
+fr: Vous êtes connecté au réseau, mais internet n'est pas encore accessible. Certains réseaux (cafés, hôtels) affichent d'abord une page de connexion : ouvrez votre navigateur pour la voir.
+
+en: That didn't connect. The most common reason is a small typo in the password, so let's check it.
+fr: La connexion n'a pas fonctionné. Le plus souvent, c'est une petite faute de frappe dans le mot de passe : vérifions-le.
+
+en: Would you like to try again?
+fr: Voulez-vous réessayer ?
+
+en: I'll ask for the password once more. Take your time, capital letters matter.
+fr: Je vais vous redemander le mot de passe. Prenez votre temps : les majuscules comptent.
+
+en: Your computer does have Wi-Fi, but it isn't set up to use it yet.
+fr: Votre ordinateur a bien le Wi-Fi, mais il n'est pas encore prêt à l'utiliser.
+
+en: Its Wi-Fi support comes in a separate package ({pkg}). Since you're online, I can add it.
+fr: La prise en charge du Wi-Fi est dans un paquet à part ({pkg}). Comme vous êtes connecté, je peux l'ajouter.
+
+en: Its Wi-Fi support comes in a separate package ({pkg}). Connect an Ethernet cable once, run me again, and I'll install it for you.
+fr: La prise en charge du Wi-Fi est dans un paquet à part ({pkg}). Branchez une fois un câble Ethernet, relancez-moi, et je l'installerai pour vous.
+
+en: Its Wi-Fi driver may be missing. An Ethernet cable is a good way to get online meanwhile.
+fr: Le pilote Wi-Fi manque peut-être. Un câble Ethernet est une bonne solution en attendant.
+
+en: Here's what I'd like to do:
+fr: Voici ce que je vous propose de faire :
+
+# ---------------------------------------------------------------- disks (experts)
+
+en: Drives & partitions
+fr: Disques et partitions
+
+en: Would you like help planning how to partition your drives?
+fr: Voulez-vous de l'aide pour prévoir le partitionnement de vos disques ?
+
+en: Partitioning means dividing a disk into sections, usually when installing a system. If your computer already works, you don't need it.
+fr: Partitionner, c'est découper un disque en sections, en général lors de l'installation d'un système. Si votre ordinateur fonctionne déjà, ce n'est pas nécessaire.
+
+en: I couldn't read your disks (lsblk is missing or returned nothing).
+fr: Je n'ai pas pu lire vos disques (lsblk est absent ou n'a rien renvoyé).
+
+en: Let's plan this carefully. To keep your data safe, I never modify disks myself: I'll prepare a clear plan that you can apply in your installer or with GParted.
+fr: Préparons cela avec soin. Pour protéger vos données, je ne modifie jamais les disques moi-même : je prépare un plan clair que vous pourrez appliquer dans votre installateur ou avec GParted.
+
+en: ← your current system
+fr: ← votre système actuel
+
+en: Which drive would you like to plan?
+fr: Quel disque voulez-vous préparer ?
+
+en: Snapshots are like save points for your system: if an update or a setting breaks something, you can go back in a minute.
+fr: Les instantanés sont comme des points de sauvegarde du système : si une mise à jour ou un réglage casse quelque chose, vous pouvez revenir en arrière en une minute.
+
+en: Would you like your layout to support instant snapshots (Btrfs)?
+fr: Voulez-vous que votre disque permette des instantanés immédiats (Btrfs) ?
+
+en: Btrfs is a way of organizing the disk that can take instant save points of the system. ext4 is simpler and very robust.
+fr: Btrfs est une façon d'organiser le disque qui permet des points de sauvegarde immédiats du système. ext4 est plus simple et très robuste.
+
+en: Do you want to hibernate (save everything and power off completely, e.g. on a laptop)?
+fr: Voulez-vous pouvoir hiberner (tout enregistrer et éteindre complètement, par exemple sur un portable) ?
+
+en: Hibernation saves your open work to the disk so the computer can switch off completely and resume later. It needs more disk space.
+fr: L'hibernation enregistre votre travail en cours sur le disque pour que l'ordinateur s'éteigne complètement et reprenne plus tard. Cela demande plus d'espace disque.
+
+en: Current contents of this drive:
+fr: Contenu actuel de ce disque :
+
+en: This drive holds the running system: it is NOT safe to re-partition it while using it; it must be done from a USB installer, and it erases the system.
+fr: Ce disque contient le système en cours d'utilisation : il n'est PAS sûr de le repartitionner pendant qu'on s'en sert ; il faut le faire depuis une clé USB d'installation, et cela efface le système.
+
+en: Simplest path: choose "manual partitioning" in your distribution's installer and enter these values.
+fr: Le plus simple : choisissez « partitionnement manuel » dans l'installateur de votre distribution et saisissez ces valeurs.
+
+en: Prepared a partition plan for /dev/{v1}
+fr: Plan de partitionnement préparé pour /dev/{v1}
+
+en: Would you like me to install GParted, a friendly visual partition editor?
+fr: Voulez-vous que j'installe GParted, un éditeur de partitions visuel et simple ?
+
+en: Compression (zstd:1) saves space and often speeds up slow disks, at almost no CPU cost.
+fr: La compression (zstd:1) économise de la place et accélère souvent les disques lents, pour un coût processeur presque nul.
+
+en: Keeping /var/log and /var/cache in their own subvolumes keeps snapshots small.
+fr: Placer /var/log et /var/cache dans leurs propres sous-volumes garde les instantanés petits.
+
+en: ext4 is the most robust, lowest-overhead choice for a modest machine.
+fr: ext4 est le choix le plus robuste et le plus léger pour une machine modeste.
+
+en: On an SSD, enable the weekly trim timer (fstrim.timer) to keep it fast.
+fr: Sur un SSD, activez le nettoyage hebdomadaire (fstrim.timer) pour qu'il reste rapide.
+
+en: This is a spinning hard drive: an inexpensive SSD would be the single biggest speed upgrade.
+fr: C'est un disque dur mécanique : un SSD bon marché serait l'amélioration de vitesse la plus importante.
+
+en: With little RAM, also enable zram (compressed memory). I can set that up in the stability step.
+fr: Avec peu de RAM, activez aussi zram (mémoire compressée). Je peux m'en occuper à l'étape stabilité.
+
+# ---------------------------------------------------------------- save points
+
+en: Snapshots
+fr: Instantanés
+
+en: Your computer already takes save points. Nicely done!
+fr: Votre ordinateur fait déjà des points de sauvegarde. Bravo !
+
+en: You already have {tool} installed for snapshots. Nicely done!
+fr: Vous avez déjà {tool} pour les instantanés. Bravo !
+
+en: Now let's see whether system snapshots ("save points") would be useful for you.
+fr: Voyons maintenant si des instantanés du système (des « points de sauvegarde ») vous seraient utiles.
+
+en: Do you often install new software, try settings, or update frequently?
+fr: Installez-vous souvent de nouveaux logiciels, essayez-vous des réglages, ou faites-vous souvent des mises à jour ?
+
+en: Snapshots are most useful when things change often on your computer.
+fr: Les instantanés sont surtout utiles quand les choses changent souvent sur votre ordinateur.
+
+en: Would it be a real problem if an update broke your system for a day (work, school...)?
+fr: Serait-ce un vrai problème si une mise à jour cassait votre système pendant une journée (travail, école...) ?
+
+en: If you rely on this computer every day, a way to undo a bad update is worth it.
+fr: Si vous comptez sur cet ordinateur tous les jours, pouvoir annuler une mauvaise mise à jour en vaut la peine.
+
+en: I couldn't detect your package manager, so I can't set up snapshots automatically.
+fr: Je n'ai pas détecté votre gestionnaire de paquets : je ne peux pas configurer les instantanés automatiquement.
+
+en: Then you can safely skip snapshots for now: they'd mostly use disk space. You can always add them later.
+fr: Vous pouvez donc vous en passer pour l'instant : ils prendraient surtout de la place. Vous pourrez toujours les ajouter plus tard.
+
+en: Shall I set up these save points for you?
+fr: Je mets en place ces points de sauvegarde ?
+
+en: Shall I set this up for you?
+fr: Je m'en occupe ?
+
+en: Save points are copies of the computer's settings and programs from earlier days. If something breaks, the computer can go back to one of them. Your own files are not touched.
+fr: Les points de sauvegarde sont des copies des réglages et des programmes de l'ordinateur, à des dates précédentes. Si quelque chose casse, l'ordinateur peut revenir à l'une d'elles. Vos propres fichiers ne sont pas touchés.
+
+en: I can set up automatic save points. If an update ever goes wrong, your computer can go back to how it was before, like an "undo" button.
+fr: Je peux mettre en place des points de sauvegarde automatiques. Si une mise à jour se passe mal, votre ordinateur pourra revenir à son état d'avant, comme un bouton « annuler ».
+
+en: Your computer is a bit short on space, so I'll keep only a few save points.
+fr: Votre ordinateur manque un peu de place : je ne garderai que quelques points de sauvegarde.
+
+en: Save points protect the computer itself, not your photos and letters: keep a copy of those on a USB stick too.
+fr: Les points de sauvegarde protègent l'ordinateur lui-même, pas vos photos et vos lettres : gardez-en aussi une copie sur une clé USB.
+
+en: Good news: your computer already keeps save points by itself. If an update ever goes wrong, you can choose the previous version when the computer starts.
+fr: Bonne nouvelle : votre ordinateur garde déjà des points de sauvegarde tout seul. Si une mise à jour se passe mal, vous pourrez choisir la version précédente au démarrage.
+
+en: Qubes already protects your system: every box goes back to a clean state when it restarts.
+fr: Qubes protège déjà votre système : chaque boîte revient à un état propre quand elle redémarre.
+
+en: Your system is on Btrfs, so snapshots are instant and take almost no space. I recommend Snapper: it takes a snapshot automatically before and after each update.
+fr: Votre système est sur Btrfs : les instantanés sont immédiats et ne prennent presque pas de place. Je recommande Snapper : il fait un instantané automatiquement avant et après chaque mise à jour.
+
+en: Your system uses {v1}, so I recommend Timeshift in rsync mode: it copies your system files to a safe place and lets you roll back if an update goes wrong.
+fr: Votre système utilise {v1} : je recommande Timeshift en mode rsync. Il copie les fichiers du système en lieu sûr et permet de revenir en arrière si une mise à jour se passe mal.
+
+en: a classic filesystem
+fr: un système de fichiers classique
+
+en: To spare a small disk, keep only 3 daily and 1 weekly snapshot, and exclude /home (your personal files deserve a real backup on another drive).
+fr: Pour ménager un petit disque, gardez seulement 3 instantanés quotidiens et 1 hebdomadaire, et excluez /home (vos fichiers personnels méritent une vraie sauvegarde sur un autre disque).
+
+en: Heads-up: only {v1} is free on your system disk. Snapshots need room; consider freeing some space first.
+fr: Attention : il ne reste que {v1} de libre sur le disque système. Les instantanés ont besoin de place ; pensez à en libérer d'abord.
+
+en: Remember: snapshots live on the same disk. For important documents, also keep a copy on a USB drive or another computer.
+fr: Rappel : les instantanés sont sur le même disque. Pour les documents importants, gardez aussi une copie sur un disque USB ou un autre ordinateur.
+
+en: NixOS keeps every previous system configuration as a "generation": pick an older one in the boot menu, or run "sudo nixos-rebuild switch --rollback". No extra snapshot tool needed.
+fr: NixOS garde chaque configuration précédente du système sous forme de « génération » : choisissez-en une plus ancienne au démarrage, ou lancez « sudo nixos-rebuild switch --rollback ». Pas besoin d'outil d'instantanés.
+
+en: Your system is an atomic image: the previous version stays available in the boot menu after every update (or run "rpm-ostree rollback").
+fr: Votre système est une image atomique : la version précédente reste disponible au démarrage après chaque mise à jour (ou lancez « rpm-ostree rollback »).
+
+en: On Qubes, templates can be reverted (qvm-volume revert <template>:root) and AppVMs reset their system at every restart. Use Qubes Backup for your data.
+fr: Sur Qubes, les modèles peuvent être restaurés (qvm-volume revert <modèle>:root) et les AppVM réinitialisent leur système à chaque redémarrage. Utilisez Qubes Backup pour vos données.
+
+# ---------------------------------------------------------------- stability
+
+en: Stability & performance
+fr: Stabilité et performances
+
+en: What matters most to you?
+fr: Qu'est-ce qui compte le plus pour vous ?
+
+en: Rock-solid stability: it should just work
+fr: Une stabilité à toute épreuve : ça doit juste marcher
+
+en: A balance of both
+fr: Un équilibre entre les deux
+
+en: The newest features and software
+fr: Les nouveautés et les logiciels les plus récents
+
+en: Stability means fewer surprises; the newest features means getting improvements sooner, with a bit more risk.
+fr: La stabilité, c'est moins de surprises ; les nouveautés, c'est profiter plus tôt des améliorations, avec un peu plus de risques.
+
+en: I can make your computer less likely to freeze, and a bit quicker:
+fr: Je peux rendre votre ordinateur moins susceptible de se bloquer, et un peu plus rapide :
+
+en: Would you like me to do that?
+fr: Voulez-vous que je m'en occupe ?
+
+en: Shall we go through them?
+fr: On s'en occupe ?
+
+en: These are small, safe improvements that work quietly in the background. You won't notice them, except that the computer copes better.
+fr: Ce sont de petites améliorations sans risque qui travaillent discrètement en arrière-plan. Vous ne les remarquerez pas, sauf que l'ordinateur tiendra mieux le coup.
+
+en: Memory compression: your computer stays quick even with several things open.
+fr: Compression de la mémoire : votre ordinateur reste rapide même avec plusieurs choses ouvertes.
+
+en: A freeze guard: if the memory gets full, it closes the biggest program instead of letting the whole computer freeze.
+fr: Un anti-blocage : si la mémoire est pleine, il ferme le plus gros programme au lieu de laisser tout l'ordinateur se figer.
+
+en: Good news: your computer already protects itself against freezing.
+fr: Bonne nouvelle : votre ordinateur se protège déjà contre les blocages.
+
+en: A spare, extra-stable version of the system's core, in case an update causes trouble.
+fr: Une version de secours, très stable, du cœur du système, au cas où une mise à jour poserait problème.
+
+en: A weekly tidy-up that keeps your disk fast.
+fr: Un petit nettoyage hebdomadaire qui garde votre disque rapide.
+
+en: Your computer is already in good shape here. Nothing to change!
+fr: Votre ordinateur est déjà en bonne forme de ce côté-là. Rien à changer !
+
+en: I can't install anything on this computer, but it should work fine as it is.
+fr: Je ne peux rien installer sur cet ordinateur, mais il devrait bien fonctionner tel quel.
+
+en: Qubes already balances memory between your boxes. Nothing to change!
+fr: Qubes répartit déjà la mémoire entre vos boîtes. Rien à changer !
+
+en: Your computer is already well tuned.
+fr: Votre ordinateur est déjà bien réglé.
+
+en: zram keeps a compressed swap area in memory. On a low-RAM machine it makes the system far more responsive when many tabs or apps are open.
+fr: zram garde une zone d'échange compressée en mémoire. Sur une machine avec peu de RAM, le système devient bien plus réactif quand beaucoup d'onglets ou d'applications sont ouverts.
+
+en: zram will be active after the next reboot.
+fr: zram sera actif après le prochain redémarrage.
+
+en: Your system already runs systemd-oomd, which prevents freezes when memory runs out. Nothing to add there.
+fr: Votre système utilise déjà systemd-oomd, qui évite les blocages quand la mémoire manque. Rien à ajouter.
+
+en: earlyoom watches memory and closes the biggest program *before* the whole computer freezes.
+fr: earlyoom surveille la mémoire et ferme le plus gros programme *avant* que tout l'ordinateur ne se fige.
+
+en: For maximum stability on Arch, keep a long-term-support kernel (linux-lts) installed as a fallback boot option.
+fr: Pour une stabilité maximale sur Arch, gardez un noyau à support long (linux-lts) installé comme option de démarrage de secours.
+
+en: Your distribution already favors stability. Stick to its official repositories and install updates regularly, but not in the middle of important work.
+fr: Votre distribution privilégie déjà la stabilité. Restez sur ses dépôts officiels et faites les mises à jour régulièrement, mais pas en plein travail important.
+
+en: A balanced setup: install updates weekly, and avoid third-party repositories unless you need them.
+fr: Un réglage équilibré : faites les mises à jour chaque semaine, et évitez les dépôts tiers sauf si vous en avez besoin.
+
+en: Wanting the latest software is fine. Just pair it with snapshots so you can roll back a bad update.
+fr: Vouloir les logiciels les plus récents, c'est très bien. Associez-les simplement à des instantanés pour pouvoir annuler une mauvaise mise à jour.
+
+en: With under 4 GB of RAM, a light desktop (XFCE, LXQt or MATE) leaves much more memory for your apps than GNOME or KDE Plasma.
+fr: Avec moins de 4 Go de RAM, un bureau léger (XFCE, LXQt ou MATE) laisse beaucoup plus de mémoire à vos applications que GNOME ou KDE Plasma.
+
+en: Your system is on an SSD: a weekly trim keeps it fast over time.
+fr: Votre système est sur un SSD : un nettoyage (trim) hebdomadaire le garde rapide dans le temps.
+
+en: I couldn't detect your package manager, so I can only give general advice here.
+fr: Je n'ai pas détecté votre gestionnaire de paquets : je ne peux donner que des conseils généraux ici.
+
+en: Memory and stability are managed by Qubes itself (qmemman, dom0); nothing to change here.
+fr: La mémoire et la stabilité sont gérées par Qubes lui-même (qmemman, dom0) ; rien à changer ici.
+
+en: On an atomic system, system tools come with the image; I'll only adjust services.
+fr: Sur un système atomique, les outils système viennent avec l'image ; je n'ajusterai que les services.
+
+en: Weekly TRIM keeps the SSD fast.
+fr: Le TRIM hebdomadaire garde le SSD rapide.
+
+en: NixOS uses a long-term-support kernel by default.
+fr: NixOS utilise par défaut un noyau à support long.
+
+# ---------------------------------------------------------------- programs
+
+en: Software
+fr: Logiciels
+
+en: I couldn't detect a supported package manager (pacman, apt, dnf, zypper or NixOS), so I can't install software here.
+fr: Je n'ai pas détecté de gestionnaire de paquets pris en charge (pacman, apt, dnf, zypper ou NixOS) : je ne peux pas installer de logiciels ici.
+
+en: Would you like me to suggest and install some useful programs?
+fr: Voulez-vous que je vous propose et installe quelques programmes utiles ?
+
+en: Programs are the things you use on a computer: to visit websites, make video calls, look at photos, write letters...
+fr: Les programmes, ce sont les outils qu'on utilise sur un ordinateur : pour aller sur des sites, faire des appels vidéo, regarder des photos, écrire des lettres...
+
+en: Tell me in a few words what you'd like to do with this computer\n(for example: "video calls with my family, look at photos, write letters").
+fr: Dites-moi en quelques mots ce que vous aimeriez faire avec cet ordinateur\n(par exemple : « des appels vidéo avec ma famille, regarder des photos, écrire des lettres »).
+
+en: Thinking about what would suit you...
+fr: Je réfléchis à ce qui vous conviendrait...
+
+en: Let's pick from this list instead. Which of these interest you?
+fr: Choisissons plutôt dans cette liste. Qu'est-ce qui vous intéresse ?
+
+en: No problem. You can always come back later.
+fr: Pas de souci. Vous pourrez toujours revenir plus tard.
+
+en: Note: this computer is modest, so recent games may be slow. Older or lighter games, and cloud gaming in the web browser, work best.
+fr: Remarque : cet ordinateur est modeste, les jeux récents risquent d'être lents. Les jeux plus anciens ou plus légers, et le jeu en ligne dans le navigateur, fonctionnent le mieux.
+
+en: ★ great for this computer
+fr: ★ idéal pour cet ordinateur
+
+en: (heavy for this computer)
+fr: (lourd pour cet ordinateur)
+
+en: Here's what I suggest for you:
+fr: Voici ce que je vous propose :
+
+en: Shall I install these?
+fr: Je les installe ?
+
+en: Yes, please install them
+fr: Oui, installez-les s'il vous plaît
+
+en: Let me choose myself
+fr: Je préfère choisir moi-même
+
+en: No, thank you
+fr: Non, merci
+
+en: These are free programs, chosen to run well on this computer. Installing them takes a few minutes.
+fr: Ce sont des programmes gratuits, choisis pour bien fonctionner sur cet ordinateur. Leur installation prend quelques minutes.
+
+en: Which ones would you like?
+fr: Lesquels voulez-vous ?
+
+en: Here's what I'd suggest. Which ones would you like to install?
+fr: Voici mes suggestions. Lesquels voulez-vous installer ?
+
+en: Alright, nothing to install for now.
+fr: Très bien, rien à installer pour l'instant.
+
+en: To download these programs we need the internet, and you don't seem to be online yet.
+fr: Pour télécharger ces programmes, il faut internet, et vous ne semblez pas encore connecté.
+
+en: Let me show you the Wi-Fi networks closest to you.
+fr: Je vais vous montrer les réseaux Wi-Fi les plus proches.
+
+en: Without a connection I can't download programs. Plug in a cable or join a network, then run me again.
+fr: Sans connexion, je ne peux pas télécharger de programmes. Branchez un câble ou rejoignez un réseau, puis relancez-moi.
+
+en: Everything you picked is already on this computer. Nice!
+fr: Tout ce que vous avez choisi est déjà sur cet ordinateur. Parfait !
+
+en: Here's what I'll do (it can take a few minutes):
+fr: Voici ce que je vais faire (cela peut prendre quelques minutes) :
+
+en: Here's what I'll do:
+fr: Voici ce que je vais faire :
+
+en: One last thing: NixOS only uses my settings once they're imported. Add this line to the imports of /etc/nixos/configuration.nix, then run "sudo nixos-rebuild switch":\n    ./{v1}
+fr: Dernière chose : NixOS n'utilise mes réglages qu'une fois importés. Ajoutez cette ligne aux imports de /etc/nixos/configuration.nix, puis lancez « sudo nixos-rebuild switch » :\n    ./{v1}
+
+# catalog: categories and descriptions
+
+en: Web browsing & email
+fr: Internet et e-mail
+
+en: Office & documents
+fr: Bureautique et documents
+
+en: Music, videos & photos
+fr: Musique, vidéos et photos
+
+en: Graphics & creativity
+fr: Dessin et création
+
+en: Programming
+fr: Programmation
+
+en: System tools
+fr: Outils système
+
+en: Security & privacy
+fr: Sécurité et vie privée
+
+en: Chat & video calls
+fr: Discussions et appels vidéo
+
+en: Games
+fr: Jeux
+
+en: Backups
+fr: Sauvegardes
+
+en: Fast, private web browser
+fr: Navigateur web rapide et respectueux de la vie privée
+
+en: Very light web browser for older machines
+fr: Navigateur web très léger pour les ordinateurs anciens
+
+en: Email, calendar and contacts
+fr: E-mail, agenda et contacts
+
+en: Full office suite (documents, spreadsheets, slides)
+fr: Suite bureautique complète (documents, tableurs, présentations)
+
+en: Light word processor
+fr: Traitement de texte léger
+
+en: Light spreadsheet
+fr: Tableur léger
+
+en: Very light PDF reader
+fr: Lecteur de PDF très léger
+
+en: Lightweight, efficient video player
+fr: Lecteur vidéo léger et efficace
+
+en: Plays almost every format
+fr: Lit presque tous les formats
+
+en: Light music player
+fr: Lecteur de musique léger
+
+en: Simple, fast image viewer
+fr: Visionneuse de photos simple et rapide
+
+en: Photo editing and retouching
+fr: Retouche et édition de photos
+
+en: Vector drawing
+fr: Dessin vectoriel
+
+en: Simple paint program
+fr: Logiciel de dessin simple
+
+en: Version control
+fr: Gestion de versions
+
+en: Fast, lightweight code editor
+fr: Éditeur de code rapide et léger
+
+en: Compilers and make
+fr: Compilateurs et make
+
+en: Python programming language
+fr: Langage de programmation Python
+
+en: See what's using your CPU and memory
+fr: Voir ce qui utilise le processeur et la mémoire
+
+en: Visual disk partition editor
+fr: Éditeur visuel de partitions
+
+en: Find what fills up your disk
+fr: Trouver ce qui remplit votre disque
+
+en: Open .zip / .7z files
+fr: Ouvrir les fichiers .zip / .7z
+
+en: Simple firewall
+fr: Pare-feu simple
+
+en: Password manager that syncs with your phone
+fr: Gestionnaire de mots de passe synchronisé avec votre téléphone
+
+en: Offline password manager
+fr: Gestionnaire de mots de passe hors ligne
+
+en: Video calls with family (WhatsApp, Jitsi, Google Meet work in it)
+fr: Appels vidéo avec la famille (WhatsApp, Jitsi et Google Meet fonctionnent dedans)
+
+en: Light multi-network chat client
+fr: Messagerie légère multi-réseaux
+
+en: Secure, decentralized messaging (Matrix)
+fr: Messagerie sécurisée et décentralisée (Matrix)
+
+en: Private messages and calls, linked to your phone
+fr: Messages et appels privés, liés à votre téléphone
+
+en: The biggest game store, with Proton for Windows games
+fr: La plus grande boutique de jeux, avec Proton pour les jeux Windows
+
+en: Epic Games and GOG games
+fr: Les jeux Epic Games et GOG
+
+en: One place for all your games
+fr: Un seul endroit pour tous vos jeux
+
+en: Easy updates of Proton/Wine versions
+fr: Mise à jour facile des versions de Proton/Wine
+
+en: Chat with friends while gaming
+fr: Discuter avec vos amis pendant que vous jouez
+
+en: Boosts the computer while a game runs
+fr: Donne un coup de fouet à l'ordinateur pendant un jeu
+
+en: Shows FPS and temperatures in games
+fr: Affiche les FPS et les températures dans les jeux
+
+en: Automatic backups of your files to a USB disk
+fr: Sauvegardes automatiques de vos fichiers sur un disque USB
+
+# ---------------------------------------------------------------- actions
+
+en: Technical details:
+fr: Détails techniques :
+
+en: Here is what I'd like to do: {action}.
+fr: Voici ce que je vous propose : {action}.
+
+en: (dry run: nothing was executed)
+fr: (mode entraînement : rien n'a été exécuté)
+
+en: Shall I go ahead?
+fr: Je m'en occupe ?
+
+en: I'll do exactly what's written above, nothing more. Say no to skip it.
+fr: Je ferai exactement ce qui est écrit ci-dessus, rien de plus. Dites non pour passer cette étape.
+
+en: Okay, I've skipped that step.
+fr: D'accord, je passe cette étape.
+
+en: I'll do exactly the steps listed above, nothing more. Say no to skip them.
+fr: Je ferai exactement les étapes ci-dessus, rien de plus. Dites non pour les passer.
+
+en: Okay, I've skipped these steps.
+fr: D'accord, je passe ces étapes.
+
+en: I'll skip one step ({v1}): {e}.
+fr: Je passe une étape ({v1}) : {e}.
+
+en: I can't do this step: {e}.
+fr: Je ne peux pas faire cette étape : {e}.
+
+en: Your computer will now ask for your password: the one you use to log in.
+fr: Votre ordinateur va maintenant vous demander votre mot de passe : celui que vous utilisez pour ouvrir votre session.
+
+en: For your safety, nothing appears on the screen while you type a password. That's normal: type it, then press Enter.
+fr: Pour votre sécurité, rien ne s'affiche à l'écran pendant que vous tapez un mot de passe. C'est normal : tapez-le, puis appuyez sur Entrée.
+
+en: Your password (for administrator rights):
+fr: Votre mot de passe (pour les droits d'administrateur) :
+
+en: Your password wasn't accepted, so I left everything as it was.
+fr: Votre mot de passe n'a pas été accepté : j'ai tout laissé tel quel.
+
+en: Note: after several wrong tries, some computers pause password checks for a few minutes. If that happens, take a short break and run me again.
+fr: Remarque : après plusieurs erreurs, certains ordinateurs bloquent les mots de passe pendant quelques minutes. Si c'est le cas, faites une petite pause et relancez-moi.
+
+en: That step didn't work. Nothing else was changed.
+fr: Cette étape n'a pas fonctionné. Rien d'autre n'a été modifié.
+
+en: (The full report is saved in {v1})
+fr: (Le rapport complet est enregistré dans {v1})
+
+en: I couldn't start that step: {e}
+fr: Je n'ai pas pu lancer cette étape : {e}
+
+en: I couldn't run that step: {e}
+fr: Je n'ai pas pu exécuter cette étape : {e}
+
+en: Content to be written:
+fr: Contenu qui sera écrit :
+
+en: a tool it needs is missing on this computer
+fr: il manque un outil nécessaire sur cet ordinateur
+
+en: '{v1}' is not installed on this system
+fr: « {v1} » n'est pas installé sur ce système
+
+en: it needs the computer's administrator permission, which I can't ask for here (the person who set up this computer can help)
+fr: il faut l'autorisation d'administrateur de l'ordinateur, que je ne peux pas demander ici (la personne qui a installé cet ordinateur peut vous aider)
+
+en: this needs administrator rights, but sudo/doas/pkexec were not found
+fr: cela demande les droits d'administrateur, mais sudo/doas/pkexec sont introuvables
+
+en: nothing to install
+fr: rien à installer
+
+en: invalid network name
+fr: nom de réseau invalide
+
+en: Bring the system fully up to date (Arch needs this before installing software)
+fr: Mettre le système entièrement à jour (Arch l'exige avant d'installer des logiciels)
+
+en: Refresh the list of available software
+fr: Actualiser la liste des logiciels disponibles
+
+en: Enable and start the system service {u}
+fr: Activer et démarrer le service système {u}
+
+en: Restart the system service {u}
+fr: Redémarrer le service système {u}
+
+en: Write the configuration file {v1}
+fr: Écrire le fichier de configuration {v1}
+
+en: Turn on the Wi-Fi radio
+fr: Allumer la radio Wi-Fi
+
+en: Create Snapper's configuration for the system (/)
+fr: Créer la configuration de Snapper pour le système (/)
+
+en: Connect to the Wi-Fi network "{ssid}"
+fr: Se connecter au réseau Wi-Fi « {ssid} »
+
+en: Add the Flathub app store (for this user)
+fr: Ajouter la boutique Flathub (pour cet utilisateur)
+
+en: Install from Flathub (for this user): {v1}
+fr: Installer depuis Flathub (pour cet utilisateur) : {v1}
+
+en: Create a menu shortcut "{v1}" ({v2})
+fr: Créer un raccourci « {v1} » dans le menu ({v2})
+
+en: Set the text size to {percent}%
+fr: Régler la taille du texte à {percent} %
+
+en: Allow "{s}" through the firewall (firewalld)
+fr: Autoriser « {s} » dans le pare-feu (firewalld)
+
+en: Reload the firewall (firewalld)
+fr: Recharger le pare-feu (firewalld)
+
+en: Allow {r} through the firewall (ufw)
+fr: Autoriser {r} dans le pare-feu (ufw)
+
+en: Apply the NixOS configuration (nixos-rebuild switch)
+fr: Appliquer la configuration NixOS (nixos-rebuild switch)
+
+en: Install in template {template}: {packages}
+fr: Installer dans le modèle {template} : {packages}
+
+en: Create the qube "{name}" ({label}, based on {template})
+fr: Créer le qube « {name} » ({label}, basé sur {template})
+
+en: Update dom0 (qubes-dom0-update)
+fr: Mettre à jour dom0 (qubes-dom0-update)
+
+en: Update the templates (qubes-vm-update)
+fr: Mettre à jour les modèles (qubes-vm-update)
+
+en: Install {v1}
+fr: Installer {v1}
+
+en: Bring your computer up to date
+fr: Mettre votre ordinateur à jour
+
+en: Get the latest list of programs
+fr: Récupérer la liste à jour des programmes
+
+en: Switch on the freeze guard
+fr: Activer l'anti-blocage
+
+en: Keep your disk fast with a weekly tidy-up
+fr: Garder votre disque rapide avec un nettoyage hebdomadaire
+
+en: Take a save point every hour
+fr: Faire un point de sauvegarde toutes les heures
+
+en: Delete old save points automatically, to save space
+fr: Supprimer automatiquement les anciens points de sauvegarde, pour gagner de la place
+
+en: Switch on memory compression
+fr: Activer la compression de la mémoire
+
+en: Restart the network service
+fr: Redémarrer le service réseau
+
+en: Switch on memory compression (after the next restart)
+fr: Activer la compression de la mémoire (après le prochain redémarrage)
+
+en: Write your choices into the system settings
+fr: Enregistrer vos choix dans les réglages du système
+
+en: Apply the firewall change
+fr: Appliquer le changement du pare-feu
+
+en: Turn on the Wi-Fi
+fr: Allumer le Wi-Fi
+
+en: Prepare the save points
+fr: Préparer les points de sauvegarde
+
+en: Connect to the free app store Flathub
+fr: Se connecter à la boutique gratuite Flathub
+
+en: Put "{v1}" in your menu of programs
+fr: Mettre « {v1} » dans votre menu des programmes
+
+en: Make the writing on screen bigger ({percent}%)
+fr: Agrandir l'écriture à l'écran ({percent} %)
+
+en: Let your phone and computer find each other on your Wi-Fi
+fr: Permettre à votre téléphone et à votre ordinateur de se trouver sur votre Wi-Fi
+
+en: Apply the changes to your computer
+fr: Appliquer les changements à votre ordinateur
+
+en: Install {v1} for the qubes based on {template}
+fr: Installer {v1} pour les qubes basés sur {template}
+
+en: Create a separate safe box called "{name}"
+fr: Créer une boîte sécurisée à part, appelée « {name} »
+
+en: Update Qubes itself
+fr: Mettre à jour Qubes lui-même
+
+en: Update the programs in all your templates
+fr: Mettre à jour les programmes de tous vos modèles
+
+en: a guard that stops the computer from freezing when memory is full
+fr: un anti-blocage qui empêche l'ordinateur de se figer quand la mémoire est pleine
+
+en: memory compression, so the computer stays fast with many things open
+fr: la compression de la mémoire, pour que l'ordinateur reste rapide avec beaucoup de choses ouvertes
+
+en: automatic save points of your system
+fr: des points de sauvegarde automatiques de votre système
+
+en: save points before every update
+fr: des points de sauvegarde avant chaque mise à jour
+
+en: a spare, extra-stable version of the system's core
+fr: une version de secours, très stable, du cœur du système
+
+en: GParted, a visual disk editor
+fr: GParted, un éditeur de disques visuel
+
+en: a voice, so I can talk out loud
+fr: une voix, pour que je puisse parler à voix haute
+
+en: the Flatpak app store tool
+fr: l'outil de la boutique Flatpak
+
+en: printer support
+fr: la prise en charge des imprimantes
+
+en: a printer settings window
+fr: une fenêtre de réglage des imprimantes
+
+en: KDE Connect, to link your phone
+fr: KDE Connect, pour relier votre téléphone
+
+en: Wi-Fi support
+fr: la prise en charge du Wi-Fi
+
+en: Video call (Jitsi Meet)
+fr: Appel vidéo (Jitsi Meet)
+
+# ---------------------------------------------------------------- prompts & answers
+
+en: yes
+fr: oui
+
+en: no
+fr: non
+
+en: (yes or no)
+fr: (oui ou non)
+
+en: [Y/n]
+fr: [O/n]
+
+en: [y/N]
+fr: [o/N]
+
+en: So, {question}
+fr: Alors, {question}
+
+en: That's alright. I recommend {choice}, so let's go with that.
+fr: Pas de souci. Je recommande « {choice} », allons-y pour cela.
+
+en: Let's keep it simple: I'll go with my recommendation, which is {choice}.
+fr: Faisons simple : je choisis ma recommandation, c'est-à-dire « {choice} ».
+
+en: Just say yes or no. If you're unsure, say "I don't know" and I'll choose for you.
+fr: Dites simplement oui ou non. Si vous hésitez, dites « je ne sais pas » et je choisirai pour vous.
+
+en: No problem. I suggest number {number}: {choice}.
+fr: Pas de souci. Je vous propose le numéro {number} : {choice}.
+
+en: Let's go with my suggestion, number {number}: {choice}.
+fr: Prenons ma suggestion, le numéro {number} : {choice}.
+
+en: Type the number in front of your choice (from 1 to {max}), then press Enter. If you're unsure, say "I don't know".
+fr: Tapez le numéro devant votre choix (de 1 à {max}), puis appuyez sur Entrée. Si vous hésitez, dites « je ne sais pas ».
+
+en: Type the number in front of your choice (from 1 to {max}), then press Enter.
+fr: Tapez le numéro devant votre choix (de 1 à {max}), puis appuyez sur Entrée.
+
+en: (type the numbers you want, like 1 3, or say "I don't know" and I'll pick)
+fr: (tapez les numéros que vous voulez, par exemple 1 3, ou dites « je ne sais pas » et je choisirai)
+
+en: (numbers separated by spaces, 'all', or press Enter for none)
+fr: (numéros séparés par des espaces, « tout », ou Entrée pour aucun)
+
+en: No problem, I'll pick what suits you best.
+fr: Pas de souci, je choisis ce qui vous convient le mieux.
+
+en: Let's go with my suggestions.
+fr: Prenons mes suggestions.
+
+en: Type the numbers you want, from 1 to {max}, like: 1 3
+fr: Tapez les numéros que vous voulez, de 1 à {max}, par exemple : 1 3
+
+# ---------------------------------------------------------------- extras
+
+en: A password manager, to keep all your passwords safe
+fr: Un gestionnaire de mots de passe, pour garder tous vos mots de passe en sécurité
+
+en: Link your phone (share photos, see messages and calls)
+fr: Relier votre téléphone (partager des photos, voir les messages et les appels)
+
+en: Read and send email
+fr: Lire et envoyer des e-mails
+
+en: WhatsApp on the computer
+fr: WhatsApp sur l'ordinateur
+
+en: Video calls with family and friends
+fr: Appels vidéo avec la famille et les amis
+
+en: Signal, for private messages
+fr: Signal, pour des messages privés
+
+en: Use a printer
+fr: Utiliser une imprimante
+
+en: Automatic copies of your photos and files
+fr: Des copies automatiques de vos photos et fichiers
+
+en: Bigger writing on the screen
+fr: Une écriture plus grande à l'écran
+
+en: Open Bitwarden and create a free account (or sign in).
+fr: Ouvrez Bitwarden et créez un compte gratuit (ou connectez-vous).
+
+en: Install Bitwarden on your phone too: your passwords will be on both.
+fr: Installez aussi Bitwarden sur votre téléphone : vos mots de passe seront sur les deux.
+
+en: Choose one long master password you'll never forget. Write it on paper kept safely at home.
+fr: Choisissez un long mot de passe principal que vous n'oublierez jamais. Notez-le sur un papier rangé en sécurité chez vous.
+
+en: Open KeePassXC, then choose "Create new database".
+fr: Ouvrez KeePassXC, puis choisissez « Créer une nouvelle base de données ».
+
+en: Pick one long master password you'll never forget. Write it on paper kept safely at home.
+fr: Choisissez un long mot de passe principal que vous n'oublierez jamais. Notez-le sur un papier rangé en sécurité chez vous.
+
+en: From then on, KeePassXC remembers all your other passwords for you.
+fr: Ensuite, KeePassXC retient tous vos autres mots de passe à votre place.
+
+en: On your phone, install the free app "KDE Connect" (Play Store, F-Droid or the App Store).
+fr: Sur votre téléphone, installez l'application gratuite « KDE Connect » (Play Store, F-Droid ou App Store).
+
+en: Make sure the phone and the computer are on the same Wi-Fi.
+fr: Vérifiez que le téléphone et l'ordinateur sont sur le même Wi-Fi.
+
+en: Open KDE Connect on both, choose your computer on the phone, and accept the pairing on the computer.
+fr: Ouvrez KDE Connect sur les deux, choisissez votre ordinateur sur le téléphone, puis acceptez l'association sur l'ordinateur.
+
+en: Open Thunderbird and type your name, email address and password.
+fr: Ouvrez Thunderbird et saisissez votre nom, votre adresse e-mail et votre mot de passe.
+
+en: It finds the right settings by itself. For Gmail or Outlook, a sign-in window opens: just log in there.
+fr: Il trouve tout seul les bons réglages. Pour Gmail ou Outlook, une fenêtre de connexion s'ouvre : connectez-vous simplement dedans.
+
+en: Open "WhatsApp" from your menu of programs: a QR code (a square of dots) appears.
+fr: Ouvrez « WhatsApp » depuis votre menu des programmes : un code QR (un carré de petits points) apparaît.
+
+en: On your phone, open WhatsApp → Settings (or ⋮) → Linked devices → Link a device.
+fr: Sur votre téléphone, ouvrez WhatsApp → Réglages (ou ⋮) → Appareils connectés → Connecter un appareil.
+
+en: Point the phone at the square on the screen. That's it: your chats appear on the computer.
+fr: Pointez le téléphone vers le carré à l'écran. C'est tout : vos discussions apparaissent sur l'ordinateur.
+
+en: Open "Video call (Jitsi Meet)" from your menu, type a room name, and share the link with your family.
+fr: Ouvrez « Appel vidéo (Jitsi Meet) » depuis votre menu, tapez un nom de salle, et envoyez le lien à votre famille.
+
+en: WhatsApp, Google Meet and Zoom calls also work in the web browser: just open the link you receive.
+fr: Les appels WhatsApp, Google Meet et Zoom fonctionnent aussi dans le navigateur : ouvrez simplement le lien que vous recevez.
+
+en: Signal needs the app on your phone first.
+fr: Signal a d'abord besoin de l'application sur votre téléphone.
+
+en: Then open Signal on the computer: on your phone go to Settings → Linked devices, and scan the code.
+fr: Ouvrez ensuite Signal sur l'ordinateur : sur votre téléphone, allez dans Réglages → Appareils liés, et scannez le code.
+
+en: Open your desktop's printer settings and choose "Add printer".
+fr: Ouvrez les réglages d'imprimante de votre bureau et choisissez « Ajouter une imprimante ».
+
+en: Plug in your printer with its cable, or connect it to the same Wi-Fi.
+fr: Branchez votre imprimante avec son câble, ou connectez-la au même Wi-Fi.
+
+en: Open "Print Settings" from your menu and choose "Add": most printers are found automatically.
+fr: Ouvrez « Paramètres d'impression » depuis votre menu et choisissez « Ajouter » : la plupart des imprimantes sont trouvées automatiquement.
+
+en: Plug in a USB disk, open "Backups" (Déjà Dup), and choose that disk.
+fr: Branchez un disque USB, ouvrez « Sauvegardes » (Déjà Dup), et choisissez ce disque.
+
+en: Turn on "Back up automatically". Your photos and documents will be copied regularly.
+fr: Activez « Sauvegarder automatiquement ». Vos photos et documents seront copiés régulièrement.
+
+en: In most programs, you can also hold Ctrl and press + to zoom in (Ctrl and - to zoom out).
+fr: Dans la plupart des programmes, vous pouvez aussi maintenir Ctrl et appuyer sur + pour agrandir (Ctrl et - pour réduire).
+
+en: On Qubes, these extras belong inside a qube (for example "personal"), not in dom0. Run me in that qube.
+fr: Sur Qubes, ces ajouts se font dans un qube (par exemple « personal »), pas dans dom0. Lancez-moi dans ce qube.
+
+en: Which of these would you like?
+fr: Lesquels voulez-vous ?
+
+en: No problem. You can come back for these any time.
+fr: Pas de souci. Vous pourrez revenir pour cela quand vous voulez.
+
+en: Would you like your passwords on your phone too?
+fr: Voulez-vous aussi avoir vos mots de passe sur votre téléphone ?
+
+en: If yes, I'll set up Bitwarden: it keeps your passwords in a safe online vault, on the computer and the phone. If no, KeePassXC keeps them only on this computer.
+fr: Si oui, j'installe Bitwarden : il garde vos mots de passe dans un coffre-fort en ligne sécurisé, sur l'ordinateur et le téléphone. Si non, KeePassXC les garde uniquement sur cet ordinateur.
+
+en: How much bigger?
+fr: Plus grande de combien ?
+
+en: A little bigger (125%)
+fr: Un peu plus grande (125 %)
+
+en: Much bigger (150%)
+fr: Beaucoup plus grande (150 %)
+
+en: Very big (175%)
+fr: Très grande (175 %)
+
+en: This changes the size of the writing everywhere on the screen. You can change it again later.
+fr: Cela change la taille de l'écriture partout à l'écran. Vous pourrez la modifier à nouveau plus tard.
+
+en: I can't set up "{s}" on this kind of system, sorry.
+fr: Je ne peux pas installer « {s} » sur ce type de système, désolé.
+
+en: Your next steps
+fr: Vos prochaines étapes
+
+# ---------------------------------------------------------------- Qubes OS
+
+en: Email, in its own safe box
+fr: Les e-mails, dans leur propre boîte sécurisée
+
+en: Banking and shopping, kept apart from everything else
+fr: La banque et les achats, à l'écart de tout le reste
+
+en: Everyday browsing and documents
+fr: La navigation et les documents du quotidien
+
+en: Risky things: unknown files and websites
+fr: Les choses risquées : fichiers et sites inconnus
+
+en: You're using Qubes OS, which keeps each activity in its own sealed box (a "qube"). If something bad happens in one box, the others stay safe.
+fr: Vous utilisez Qubes OS, qui garde chaque activité dans sa propre boîte fermée (un « qube »). Si quelque chose de grave arrive dans une boîte, les autres restent protégées.
+
+en: Your network box (sys-net) can see these Wi-Fi networks, closest first:
+fr: Votre boîte réseau (sys-net) voit ces réseaux Wi-Fi, les plus proches d'abord :
+
+en: To join a Wi-Fi network, click the network icon at the top right of the screen.
+fr: Pour rejoindre un réseau Wi-Fi, cliquez sur l'icône réseau en haut à droite de l'écran.
+
+en: Shall I bring Qubes and your templates up to date?
+fr: Je mets Qubes et vos modèles à jour ?
+
+en: Updates fix security problems. On Qubes, dom0 and each template are updated separately; I'll do both.
+fr: Les mises à jour corrigent des failles de sécurité. Sur Qubes, dom0 et chaque modèle se mettent à jour séparément ; je m'occupe des deux.
+
+en: Would you like to add some programs to one of your templates?
+fr: Voulez-vous ajouter des programmes à l'un de vos modèles ?
+
+en: Programs are installed in a template; every qube based on it gets them after it restarts.
+fr: Les programmes s'installent dans un modèle ; chaque qube basé dessus les reçoit après son redémarrage.
+
+en: Which template?
+fr: Quel modèle ?
+
+en: Which programs?
+fr: Quels programmes ?
+
+en: Restart the qubes based on this template to see the new programs in their menus.
+fr: Redémarrez les qubes basés sur ce modèle pour voir les nouveaux programmes dans leurs menus.
+
+en: Would you like me to create separate qubes for things like email or banking?
+fr: Voulez-vous que je crée des qubes séparés pour, par exemple, les e-mails ou la banque ?
+
+en: A separate qube for your bank means that even if a website you visit elsewhere is dangerous, it can't reach your bank.
+fr: Avec un qube à part pour votre banque, même si un site que vous visitez ailleurs est dangereux, il ne peut pas atteindre votre banque.
+
+en: Which ones?
+fr: Lesquels ?
+
+en: For backups, use the "Backup Qubes" tool from the Qubes menu: it saves your qubes, encrypted, to a USB disk.
+fr: Pour les sauvegardes, utilisez l'outil « Backup Qubes » du menu Qubes : il enregistre vos qubes, chiffrés, sur un disque USB.
+
+en: This is a Qubes template: programs installed here appear in every qube based on it (after they restart).
+fr: Ceci est un modèle Qubes : les programmes installés ici apparaissent dans chaque qube basé dessus (après leur redémarrage).
+
+en: This is a Qubes qube: the system resets every time it restarts, and only your home folder is kept. So I'll install programs just for you (Flatpak), in your home folder, where they stay. For system-wide programs, run me in dom0 instead.
+fr: Ceci est un qube Qubes : le système se réinitialise à chaque redémarrage, seul votre dossier personnel est conservé. J'installerai donc les programmes juste pour vous (Flatpak), dans votre dossier personnel, où ils restent. Pour des programmes pour tout le système, lancez-moi plutôt dans dom0.
+
+en: (dry run)
+fr: (entraînement)
+
+# ---------------------------------------------------------------- installs & consent (added after #2, #3)
+
+en: The software installer seems stuck: it left a lock behind (probably after an interrupted update). Restarting the computer usually fixes this.
+fr: L'installateur de logiciels semble bloqué : il a laissé un verrou derrière lui (sans doute après une mise à jour interrompue). Redémarrer l'ordinateur règle généralement le problème.
+
+en: Your computer is already installing something. I'll wait until it's finished...
+fr: Votre ordinateur est déjà en train d'installer quelque chose. J'attends que ce soit terminé…
+
+en: Waiting for the other installation
+fr: J'attends la fin de l'autre installation
+
+en: Your computer is almost full ({free} free). Installing may not fit; deleting old files or emptying the trash first can help.
+fr: Votre ordinateur est presque plein ({free} de libre). L'installation risque de ne pas tenir ; supprimer de vieux fichiers ou vider la corbeille d'abord peut aider.
+
+en: That's alright. I'll only do it if you tell me "yes". Otherwise just say "no" and I'll skip it.
+fr: Pas de souci. Je ne le ferai que si vous me dites « oui ». Sinon, dites simplement « non » et je passerai cette étape.
+
+en: Let's leave this for now. We can do it another time.
+fr: Laissons cela pour le moment. Nous pourrons le faire une autre fois.
+
+# ---------------------------------------------------------------- Wi-Fi password (added after #4)
+
+en: Type the password of the Wi-Fi network "{v1}", then press Enter. It's often written on a sticker on your internet box. For your safety, nothing appears on the screen while you type.
+fr: Tapez le mot de passe du réseau Wi-Fi « {v1} », puis appuyez sur Entrée. Il est souvent écrit sur une étiquette collée sur votre box internet. Par sécurité, rien ne s'affiche à l'écran pendant que vous tapez.
+
+en: Type the Wi-Fi password again, then press Enter.
+fr: Tapez à nouveau le mot de passe Wi-Fi, puis appuyez sur Entrée.
+
+en: Okay, I didn't connect.
+fr: D'accord, je ne me suis pas connecté.
+
+en: Wi-Fi passwords have between 8 and 63 characters. Let's check it once more.
+fr: Les mots de passe Wi-Fi comptent entre 8 et 63 caractères. Vérifions-le encore une fois.
+
+en: That didn't connect. Usually it's a small typo in the password: capital letters matter, and some characters look alike (0 and O, 1 and l).
+fr: La connexion n'a pas fonctionné. C'est souvent une petite faute de frappe dans le mot de passe : les majuscules comptent, et certains caractères se ressemblent (0 et O, 1 et l).
+
+en: I'll ask for the password once more. Take your time.
+fr: Je vais vous redemander le mot de passe. Prenez votre temps.
+
+en: I couldn't connect to that network. It may be too far away right now.
+fr: Je n'ai pas pu me connecter à ce réseau. Il est peut-être trop loin pour le moment.
+
+en: I couldn't prepare the connection to that network.
+fr: Je n'ai pas pu préparer la connexion à ce réseau.
+
+en: This network needs a username and special certificates (it's a work or school network). The people who run it can help you connect.
+fr: Ce réseau demande un nom d'utilisateur et des certificats particuliers (c'est un réseau de travail ou d'école). Les personnes qui le gèrent pourront vous aider à vous connecter.
+
+en: Done: {what}.
+fr: C'est fait : {what}.
+
+# ---------------------------------------------------------------- moving from Windows: make room (#10)
+
+en: I'm moving from Windows: make room for Linux on this computer
+fr: Je quitte Windows : faire de la place pour Linux sur cet ordinateur
+
+en: Moving from Windows
+fr: Quitter Windows
+
+en: Check the Windows partition {device} (read-only)
+fr: Vérifier la partition Windows {device} (lecture seule)
+
+en: Open the Windows partition {device} ({v1})
+fr: Ouvrir la partition Windows {device} ({v1})
+
+en: Close the Windows partition
+fr: Fermer la partition Windows
+
+en: Shrink the Windows filesystem on {device} to {v1}
+fr: Réduire le système de fichiers Windows de {device} à {v1}
+
+en: Update the kernel's view of {disk} partition {number}
+fr: Mettre à jour la vue du noyau sur la partition {number} de {disk}
+
+en: Delete {v1} item(s) from the Windows user folders
+fr: Supprimer {v1} élément(s) des dossiers utilisateur de Windows
+
+en: Look at the Windows part of the disk, without changing it
+fr: Regarder la partie Windows du disque, sans rien y changer
+
+en: Open your Windows files, without changing them
+fr: Ouvrir vos fichiers Windows, sans les modifier
+
+en: Open your Windows files, so I can delete the ones you picked
+fr: Ouvrir vos fichiers Windows, pour supprimer ceux que vous avez choisis
+
+en: Close your Windows files
+fr: Refermer vos fichiers Windows
+
+en: Write down how the disk is divided today, just in case
+fr: Noter comment le disque est partagé aujourd'hui, au cas où
+
+en: Rehearse making Windows smaller, without changing anything
+fr: Faire une répétition de la réduction de Windows, sans rien changer
+
+en: Make Windows smaller ({v1})
+fr: Rendre Windows plus petit ({v1})
+
+en: Give the freed space to Linux
+fr: Donner la place libérée à Linux
+
+en: Let the computer see the new layout
+fr: Faire prendre en compte le nouveau partage à l'ordinateur
+
+en: an old download, over a year old
+fr: un ancien téléchargement, de plus d'un an
+
+en: temporary files Windows doesn't need
+fr: des fichiers temporaires dont Windows n'a pas besoin
+
+en: a very big file
+fr: un très gros fichier
+
+en: To see what's on Windows, without changing anything:
+fr: Pour voir ce qu'il y a sur Windows, sans rien changer :
+
+en: Looking at your Windows files
+fr: Je regarde vos fichiers Windows
+
+en: Here are things on Windows that take a lot of room and are often not needed anymore:
+fr: Voici des choses sur Windows qui prennent beaucoup de place et ne servent souvent plus :
+
+en: Which ones may I delete? (They'll be gone for good.)
+fr: Lesquelles puis-je supprimer ? (Elles disparaîtront définitivement.)
+
+en: I can't find Windows on this computer's disks.
+fr: Je ne trouve pas Windows sur les disques de cet ordinateur.
+
+en: Your Windows disk is locked with BitLocker (encryption). It has to be turned off in Windows before I can make room for Linux.
+fr: Votre disque Windows est verrouillé par BitLocker (chiffrement). Il faut le désactiver dans Windows avant que je puisse faire de la place pour Linux.
+
+en: In Windows: Settings → Privacy & security → Device encryption (or BitLocker), and turn it off. It can take a while.
+fr: Dans Windows : Paramètres → Confidentialité et sécurité → Chiffrement de l'appareil (ou BitLocker), puis désactivez-le. Cela peut prendre un moment.
+
+en: Make sure you have your BitLocker recovery key written down before changing anything.
+fr: Assurez-vous d'avoir noté votre clé de récupération BitLocker avant de changer quoi que ce soit.
+
+en: The Windows partition is open right now. Close every window showing Windows files, then run me again.
+fr: La partition Windows est ouverte en ce moment. Fermez toutes les fenêtres qui montrent des fichiers Windows, puis relancez-moi.
+
+en: I found Windows on this computer ({v1} on a {v2} disk). I can make it smaller, so Linux gets room next to it. Windows and your files stay where they are.
+fr: J'ai trouvé Windows sur cet ordinateur ({v1} sur un disque de {v2}). Je peux le rendre plus petit, pour que Linux ait de la place à côté. Windows et vos fichiers restent où ils sont.
+
+en: Shall I look at the Windows part of the disk? I won't change anything yet.
+fr: Puis-je regarder la partie Windows du disque ? Je ne change rien pour l'instant.
+
+en: I'll check how full Windows is and whether it's safe to make it smaller. Nothing is changed at this step.
+fr: Je vais vérifier à quel point Windows est rempli, et s'il est sûr de le rendre plus petit. Rien n'est changé à cette étape.
+
+en: (Practice mode: I'd now check the Windows partition and propose a plan.)
+fr: (Mode entraînement : je vérifierais maintenant la partition Windows et je vous proposerais un plan.)
+
+en: {user}'s files on Windows ({size} in all):
+fr: Les fichiers de {user} sur Windows ({size} en tout) :
+
+en: There's already {v1} of free space for Linux next to Windows.
+fr: Il y a déjà {v1} de place libre pour Linux à côté de Windows.
+
+en: My plan: Windows goes from {v1} to {v2}, and Linux gets {v3}.
+fr: Mon plan : Windows passe de {v1} à {v2}, et Linux reçoit {v3}.
+
+en: That's less than half the disk, because Windows is quite full.
+fr: C'est moins de la moitié du disque, car Windows est assez rempli.
+
+en: Done! Windows now uses {v1}, and {v2} is free for Linux.
+fr: C'est fait ! Windows utilise maintenant {v1}, et {v2} sont libres pour Linux.
+
+en: The next time Windows starts, it may check its disk once. That's normal: let it finish.
+fr: Au prochain démarrage, Windows vérifiera peut-être son disque une fois. C'est normal : laissez-le terminer.
+
+en: Made room for Linux ({v1} free)
+fr: Place faite pour Linux ({v1} libres)
+
+en: Something doesn't look right after the change. Start Windows and let it check its disk.
+fr: Quelque chose ne semble pas normal après le changement. Démarrez Windows et laissez-le vérifier son disque.
+
+en: Windows is too full to leave enough room for Linux: I could only free {v1}, and Linux needs at least {v2}.
+fr: Windows est trop rempli pour laisser assez de place à Linux : je ne pourrais libérer que {v1}, et Linux a besoin d'au moins {v2}.
+
+en: Move big files (videos, photos) to a USB disk, then delete them from Windows.
+fr: Déplacez les gros fichiers (vidéos, photos) sur un disque USB, puis supprimez-les de Windows.
+
+en: In Windows, run "Disk Cleanup" and empty the Recycle Bin.
+fr: Dans Windows, lancez « Nettoyage de disque » et videz la Corbeille.
+
+en: Uninstall programs and games you no longer use.
+fr: Désinstallez les programmes et les jeux que vous n'utilisez plus.
+
+en: Then run me again.
+fr: Puis relancez-moi.
+
+en: Next: start your Linux installer and choose "Install alongside Windows" (or "use the free space").
+fr: Ensuite : lancez l'installation de Linux et choisissez « Installer à côté de Windows » (ou « utiliser l'espace libre »).
+
+en: Please plug in the charger first: this must not be interrupted by an empty battery.
+fr: Branchez d'abord le chargeur, s'il vous plaît : cette opération ne doit pas être interrompue par une batterie vide.
+
+en: Is it plugged in now?
+fr: Est-il branché maintenant ?
+
+en: Okay, let's do it another time, plugged in.
+fr: D'accord, faisons-le une autre fois, branché.
+
+en: Before I change the disk: making Windows smaller is safe when nothing interrupts it, but a power cut or a disk fault during the change could lose files.
+fr: Avant que je change le disque : rendre Windows plus petit est sûr si rien ne l'interrompt, mais une coupure de courant ou une panne de disque pendant le changement pourrait faire perdre des fichiers.
+
+en: Do you have a copy of your important files somewhere else (a USB disk, a cloud service)?
+fr: Avez-vous une copie de vos fichiers importants ailleurs (un disque USB, un service en ligne) ?
+
+en: A copy elsewhere means that even in the worst case, your photos and documents are safe.
+fr: Avec une copie ailleurs, même dans le pire des cas, vos photos et vos documents sont à l'abri.
+
+en: I strongly suggest copying your important files to a USB disk first. I can wait: run me again once that's done.
+fr: Je vous conseille vivement de copier d'abord vos fichiers importants sur un disque USB. Je peux attendre : relancez-moi une fois que c'est fait.
+
+en: Or do you want to continue anyway, without a copy?
+fr: Ou voulez-vous continuer quand même, sans copie ?
+
+en: Most of the time this works perfectly. But without a copy, a problem during the change could not be undone.
+fr: La plupart du temps, cela fonctionne parfaitement. Mais sans copie, un problème pendant le changement ne pourrait pas être réparé.
+
+en: (A record of how your disk is divided today is saved in {shown})
+fr: (Une trace du partage actuel de votre disque est enregistrée dans {shown})
+
+en: I couldn't save the current partition table ({e}), so I won't change anything.
+fr: Je n'ai pas pu enregistrer la table des partitions actuelle ({e}), donc je ne change rien.
+
+en: Here's what I'll do, in this order (it can take several minutes):
+fr: Voici ce que je vais faire, dans cet ordre (cela peut prendre plusieurs minutes) :
+
+en: I can't install the tool I need to work with Windows disks on this system.
+fr: Je ne peux pas installer sur ce système l'outil dont j'ai besoin pour travailler avec les disques Windows.
+
+en: To work with the Windows part of the disk, I need a small tool first:
+fr: Pour travailler avec la partie Windows du disque, j'ai d'abord besoin d'un petit outil :
+
+en: I couldn't look at the Windows partition: {e}.
+fr: Je n'ai pas pu regarder la partition Windows : {e}.
+
+en: Windows didn't really switch off last time: it's "asleep" (hibernated, or its "Fast Startup" feature is on). Changing its disk now could lose your files, so I'll stop here.
+fr: Windows ne s'est pas vraiment éteint la dernière fois : il est « en veille » (mis en veille prolongée, ou son « Démarrage rapide » est activé). Changer son disque maintenant pourrait faire perdre vos fichiers, donc je m'arrête ici.
+
+en: Start Windows, then hold the Shift key while you click "Shut down". That switches it off completely.
+fr: Démarrez Windows, puis maintenez la touche Maj enfoncée en cliquant sur « Arrêter ». Cela l'éteint complètement.
+
+en: Even better: in Windows, open Control Panel → Power Options → "Choose what the power buttons do", and untick "Turn on fast startup".
+fr: Encore mieux : dans Windows, ouvrez Panneau de configuration → Options d'alimentation → « Choisir l'action des boutons d'alimentation », et décochez « Activer le démarrage rapide ».
+
+en: Then come back here and run me again.
+fr: Puis revenez ici et relancez-moi.
+
+en: Windows wants to check its disk before anything else. I'll stop here to keep your files safe.
+fr: Windows veut vérifier son disque avant toute chose. Je m'arrête ici pour protéger vos fichiers.
+
+en: (If I made Windows smaller recently, that's expected: Windows checks its disk once after the change.)
+fr: (Si j'ai rendu Windows plus petit récemment, c'est normal : Windows vérifie son disque une fois après le changement.)
+
+en: Start Windows and let it finish. If it doesn't check by itself: open "Command Prompt" as administrator and type: chkdsk C: /f
+fr: Démarrez Windows et laissez-le terminer. S'il ne vérifie pas tout seul : ouvrez « Invite de commandes » en tant qu'administrateur et tapez : chkdsk C: /f
+
+en: Restart Windows once, shut it down completely (hold Shift while clicking "Shut down"), then run me again.
+fr: Redémarrez Windows une fois, éteignez-le complètement (maintenez Maj en cliquant sur « Arrêter »), puis relancez-moi.
+
+en: I couldn't understand the state of the Windows partition, so I won't touch it.
+fr: Je n'ai pas compris l'état de la partition Windows, donc je n'y touche pas.

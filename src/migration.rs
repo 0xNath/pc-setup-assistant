@@ -56,7 +56,10 @@ fn check(w: &WindowsPartition, after_resize: bool) -> Option<u64> {
     let out = match actions::run_captured(&Action::NtfsInfo { device: w.device(), after_resize }) {
         Ok(o) => o,
         Err(e) => {
-            ui::warn(&format!("I couldn't look at the Windows partition: {e}."));
+            ui::warn(&crate::i18n::tf(
+                "I couldn't look at the Windows partition: {e}.",
+                &[("e", (e).to_string().as_str())],
+            ));
             return None;
         }
     };
@@ -105,7 +108,7 @@ fn describe_candidate(c: &Candidate) -> String {
         Why::Temporary => "temporary files Windows doesn't need",
         Why::Big => "a very big file",
     };
-    format!("{} — {}, {}", ui::sanitize(&name), ui::friendly_size(c.size), why)
+    format!("{} — {}, {}", ui::sanitize(&name), ui::friendly_size(c.size), crate::i18n::t(why))
 }
 
 struct Look {
@@ -186,11 +189,13 @@ pub fn make_room(p: &SystemProfile, dry_run: bool, done: &mut Vec<String>) {
         );
         return;
     }
-    ui::say(&format!(
-        "I found Windows on this computer ({} on a {} disk). I can make it smaller, so Linux gets room \
+    ui::say(&crate::i18n::tf(
+        "I found Windows on this computer ({v1} on a {v2} disk). I can make it smaller, so Linux gets room \
          next to it. Windows and your files stay where they are.",
-        ui::friendly_size(w.size),
-        ui::friendly_size(w.disk_size)
+        &[
+            ("v1", (ui::friendly_size(w.size)).to_string().as_str()),
+            ("v2", (ui::friendly_size(w.disk_size)).to_string().as_str()),
+        ],
     ));
     if !ui::ask_yes_no(
         "win-look",
@@ -215,7 +220,10 @@ pub fn make_room(p: &SystemProfile, dry_run: bool, done: &mut Vec<String>) {
             && let Some(look) = look_inside(&w, dry_run, done)
         {
             for u in &look.users {
-                ui::say(&format!("{}'s files on Windows ({} in all):", u.user, ui::friendly_size(u.total())));
+                ui::say(&crate::i18n::tf(
+                    "{user}'s files on Windows ({size} in all):",
+                    &[("user", &u.user), ("size", &ui::friendly_size(u.total()))],
+                ));
                 for (f, size) in &u.folders {
                     ui::bullet(&format!("{f}: {}", ui::friendly_size(*size)));
                 }
@@ -230,9 +238,9 @@ pub fn make_room(p: &SystemProfile, dry_run: bool, done: &mut Vec<String>) {
         }
         match windows::plan_room(&w, min, windows::unallocated_after(&w)) {
             RoomPlan::AlreadyEnough { free } => {
-                ui::success(&format!(
-                    "There's already {} of free space for Linux next to Windows.",
-                    ui::friendly_size(free)
+                ui::success(&crate::i18n::tf(
+                    "There's already {v1} of free space for Linux next to Windows.",
+                    &[("v1", (ui::friendly_size(free)).to_string().as_str())],
                 ));
                 next_steps();
                 return;
@@ -242,11 +250,13 @@ pub fn make_room(p: &SystemProfile, dry_run: bool, done: &mut Vec<String>) {
                 return;
             }
             RoomPlan::Shrink { new_size, free, half } => {
-                ui::say(&format!(
-                    "My plan: Windows goes from {} to {}, and Linux gets {}.",
-                    ui::friendly_size(w.size),
-                    ui::friendly_size(new_size),
-                    ui::friendly_size(free)
+                ui::say(&crate::i18n::tf(
+                    "My plan: Windows goes from {v1} to {v2}, and Linux gets {v3}.",
+                    &[
+                        ("v1", (ui::friendly_size(w.size)).to_string().as_str()),
+                        ("v2", (ui::friendly_size(new_size)).to_string().as_str()),
+                        ("v3", (ui::friendly_size(free)).to_string().as_str()),
+                    ],
                 ));
                 if !half {
                     ui::info("That's less than half the disk, because Windows is quite full.");
@@ -260,17 +270,19 @@ pub fn make_room(p: &SystemProfile, dry_run: bool, done: &mut Vec<String>) {
                         .unwrap_or(new_size);
                     w.size = size;
                     if check(&w, true).is_some() {
-                        ui::success(&format!(
-                            "Done! Windows now uses {}, and {} is free for Linux.",
-                            ui::friendly_size(w.size),
-                            ui::friendly_size(windows::unallocated_after(&w))
+                        ui::success(&crate::i18n::tf(
+                            "Done! Windows now uses {v1}, and {v2} is free for Linux.",
+                            &[
+                                ("v1", (ui::friendly_size(w.size)).to_string().as_str()),
+                                ("v2", (ui::friendly_size(windows::unallocated_after(&w))).to_string().as_str()),
+                            ],
                         ));
                         ui::info(
                             "The next time Windows starts, it may check its disk once. That's normal: let it finish.",
                         );
-                        done.push(format!(
-                            "Made room for Linux ({} free)",
-                            ui::friendly_size(windows::unallocated_after(&w))
+                        done.push(crate::i18n::tf(
+                            "Made room for Linux ({v1} free)",
+                            &[("v1", (ui::friendly_size(windows::unallocated_after(&w))).to_string().as_str())],
                         ));
                         next_steps();
                     } else {
@@ -287,10 +299,12 @@ pub fn make_room(p: &SystemProfile, dry_run: bool, done: &mut Vec<String>) {
 
 fn too_full(w: &WindowsPartition, min: u64) {
     let can_free = w.size.saturating_sub(min + windows::margin(min));
-    ui::say(&format!(
-        "Windows is too full to leave enough room for Linux: I could only free {}, and Linux needs at least {}.",
-        ui::friendly_size(can_free),
-        ui::friendly_size(windows::LINUX_MIN)
+    ui::say(&crate::i18n::tf(
+        "Windows is too full to leave enough room for Linux: I could only free {v1}, and Linux needs at least {v2}.",
+        &[
+            ("v1", (ui::friendly_size(can_free)).to_string().as_str()),
+            ("v2", (ui::friendly_size(windows::LINUX_MIN)).to_string().as_str()),
+        ],
     ));
     ui::bullet("Move big files (videos, photos) to a USB disk, then delete them from Windows.");
     ui::bullet("In Windows, run \"Disk Cleanup\" and empty the Recycle Bin.");
@@ -340,11 +354,17 @@ fn shrink(w: &WindowsPartition, new_size: u64, dry_run: bool, done: &mut Vec<Str
                     .ok()
                     .and_then(|h| path.strip_prefix(&h).ok().map(|r| format!("~/{}", r.display())))
                     .unwrap_or_else(|| path.display().to_string());
-                ui::info(&ui::dim(&format!("(A record of how your disk is divided today is saved in {shown})")));
+                ui::info(&ui::dim(&crate::i18n::tf(
+                    "(A record of how your disk is divided today is saved in {shown})",
+                    &[("shown", (shown).to_string().as_str())],
+                )));
             }
         }
         Err(e) => {
-            ui::warn(&format!("I couldn't save the current partition table ({e}), so I won't change anything."));
+            ui::warn(&crate::i18n::tf(
+                "I couldn't save the current partition table ({e}), so I won't change anything.",
+                &[("e", (e).to_string().as_str())],
+            ));
             return false;
         }
     }
