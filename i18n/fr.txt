@@ -1390,3 +1390,23 @@ fr: Ceci est un qube Qubes : le système se réinitialise à chaque redémarrag
 
 en: (dry run)
 fr: (entraînement)
+
+# ---------------------------------------------------------------- installs & consent (added after #2, #3)
+
+en: The software installer seems stuck: it left a lock behind (probably after an interrupted update). Restarting the computer usually fixes this.
+fr: L'installateur de logiciels semble bloqué : il a laissé un verrou derrière lui (sans doute après une mise à jour interrompue). Redémarrer l'ordinateur règle généralement le problème.
+
+en: Your computer is already installing something. I'll wait until it's finished...
+fr: Votre ordinateur est déjà en train d'installer quelque chose. J'attends que ce soit terminé…
+
+en: Waiting for the other installation
+fr: J'attends la fin de l'autre installation
+
+en: Your computer is almost full ({free} free). Installing may not fit; deleting old files or emptying the trash first can help.
+fr: Votre ordinateur est presque plein ({free} de libre). L'installation risque de ne pas tenir ; supprimer de vieux fichiers ou vider la corbeille d'abord peut aider.
+
+en: That's alright. I'll only do it if you tell me "yes". Otherwise just say "no" and I'll skip it.
+fr: Pas de souci. Je ne le ferai que si vous me dites « oui ». Sinon, dites simplement « non » et je passerai cette étape.
+
+en: Let's leave this for now. We can do it another time.
+fr: Laissons cela pour le moment. Nous pourrons le faire une autre fois.

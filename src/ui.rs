@@ -293,16 +293,29 @@ pub fn ask_yes_no(id: &str, question: &str, default_yes: bool, help: &str) -> bo
         (false, false) => t("[y/N]"),
     };
     let recommended = t(if default_yes { "yes" } else { "no" });
+    let is_consent = id.starts_with("confirm");
     ask_header(&format!("{question} {}", dim(&hint)));
     for n in 1.. {
         let answer = read_answer("yesno", id);
-        match answers::yes_no(&answer) {
+        // The go-ahead before changing the computer needs a clear yes.
+        let reply = if is_consent { answers::consent(&answer) } else { answers::yes_no(&answer) };
+        match reply {
             Reply::Yes => return true,
             Reply::No => return false,
             Reply::Default if !beginner() => return default_yes,
             Reply::Help if !help.is_empty() => {
                 say(&help);
                 ask_header(&tf("So, {question}", &[("question", &lower_first(&question))]));
+            }
+            // Uncertainty about changing the computer means: don't, unless they say yes.
+            Reply::DontKnow | Reply::Default if is_consent => {
+                say(
+                    "That's alright. I'll only do it if you tell me \"yes\". Otherwise just say \"no\" and I'll skip it.",
+                );
+            }
+            _ if is_consent && n >= MAX_UNCLEAR => {
+                say("Let's leave this for now. We can do it another time.");
+                return false;
             }
             Reply::DontKnow => {
                 say(&tf("That's alright. I recommend {choice}, so let's go with that.", &[("choice", &recommended)]));
@@ -474,6 +487,7 @@ pub fn friendly_size(bytes: u64) -> String {
 
 /// A one-line progress indicator for long steps. Returns when `done()` is true.
 pub fn spinner(label: &str, mut done: impl FnMut() -> bool) {
+    let label = t(label);
     let frames = ['⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧', '⠇', '⠏'];
     let start = std::time::Instant::now();
     let tty = io::stdout().is_terminal();

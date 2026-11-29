@@ -36,6 +36,7 @@ Before opening a pull request:
 cargo fmt --all
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
+cargo deny check          # optional locally: vulnerabilities, licenses (cargo install cargo-deny)
 ```
 
 If your change affects the conversation, run the relevant personas in dry-run
