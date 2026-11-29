@@ -55,6 +55,12 @@ boot() { # $1 = disk image
     -display none -serial "file:$D/serial.log" -daemonize -pidfile "$D/qemu.pid"
 }
 
+fresh_disk() {
+  qemu-img create -q -f qcow2 -b "$D/clean.qcow2" -F qcow2 "$D/disk.qcow2"
+  [ -f "$D/clean-vars.fd" ] && cp "$D/clean-vars.fd" "$D/vars.fd"
+  return 0
+}
+
 wait_ssh() {
   for _ in $(seq 1 120); do
     if "${SSH[@]}" 'cloud-init status --wait >/dev/null 2>&1; true' 2>/dev/null; then return 0; fi
@@ -125,20 +131,22 @@ windows-disk)
   stop_vm
   rm -f "$D/windows.qcow2" "$D/windows-clean.qcow2"
   qemu-img create -q -f qcow2 "$D/windows.qcow2" "${1:-40G}"
-  [ -f "$D/disk.qcow2" ] || qemu-img create -q -f qcow2 -b "$D/clean.qcow2" -F qcow2 "$D/disk.qcow2"
+  # Start from the clean state: what earlier test runs left must not become part of it.
+  fresh_disk
   boot "$D/disk.qcow2"; wait_ssh
   scp "${SSH_OPTS[@]}" -P "$PORT" "$HERE/make-fake-windows.sh" alex@127.0.0.1:
-  "${SSH[@]}" "echo sunflower | sudo -S -p '' bash ./make-fake-windows.sh $d"
+  "${SSH[@]}" "echo sunflower | sudo -S -p '' bash ./make-fake-windows.sh $d; rm -f make-fake-windows.sh"
   echo "$d: fake Windows disk added (run snapshot to keep it as the clean state)"
   ;;
 usb-disk)
   stop_vm
   rm -f "$D/usb.qcow2" "$D/usb-clean.qcow2"
   qemu-img create -q -f qcow2 "$D/usb.qcow2" "${1:-8G}"
-  [ -f "$D/disk.qcow2" ] || qemu-img create -q -f qcow2 -b "$D/clean.qcow2" -F qcow2 "$D/disk.qcow2"
+  # Start from the clean state: what earlier test runs left must not become part of it.
+  fresh_disk
   boot "$D/disk.qcow2"; wait_ssh
   scp "${SSH_OPTS[@]}" -P "$PORT" "$HERE/make-usb-disk.sh" alex@127.0.0.1:
-  "${SSH[@]}" "echo sunflower | sudo -S -p '' bash ./make-usb-disk.sh"
+  "${SSH[@]}" "echo sunflower | sudo -S -p '' bash ./make-usb-disk.sh; rm -f make-usb-disk.sh"
   echo "$d: USB disk added (run snapshot to keep it as the clean state)"
   ;;
 snapshot)
@@ -165,11 +173,10 @@ snapshot)
   ;;
 reset)
   stop_vm
-  qemu-img create -q -f qcow2 -b "$D/clean.qcow2" -F qcow2 "$D/disk.qcow2"
+  fresh_disk
   for x in windows usb; do
     [ -f "$D/$x-clean.qcow2" ] && qemu-img create -q -f qcow2 -b "$D/$x-clean.qcow2" -F qcow2 "$D/$x.qcow2"
   done
-  [ -f "$D/clean-vars.fd" ] && cp "$D/clean-vars.fd" "$D/vars.fd"
   boot "$D/disk.qcow2"; wait_ssh
   # Wait for the simulated Wi-Fi to be up.
   for _ in $(seq 1 30); do "${SSH[@]}" 'systemctl is-active -q pcsa-wifi-sim' && break; sleep 2; done
