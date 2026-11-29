@@ -1131,6 +1131,9 @@ fn named_needs(label: &str) -> &'static [&'static str] {
         "AbiWord" | "LibreOffice" => &["letter", "write", "writing", "document", "homework"],
         "Gnumeric" => &["spreadsheet", "budget", "accounts", "excel"],
         "Zathura (PDF)" => &["pdf"],
+        "Geany" => &["code", "coding", "programming", "program", "python", "developer", "script"],
+        "Python 3" => &["python"],
+        "Git" => &["code", "coding", "programming", "developer", "git"],
         _ => &[],
     }
 }
@@ -1366,6 +1369,16 @@ mod tests {
         let rec = recommend(&offers, true, "browse the web");
         assert_eq!(rec.len(), 1);
         assert_eq!(offers[rec[0]].0.label, "Firefox");
+    }
+
+    #[test]
+    fn programmers_get_an_editor() {
+        let cat = catalog::category("dev").unwrap();
+        let offers: Vec<_> =
+            cat.packages.iter().filter_map(|p| Some((p, p.name_for(PackageManager::Dnf)?, "dev"))).collect();
+        let labels: Vec<&str> =
+            recommend(&offers, false, "programming in python, music").iter().map(|&i| offers[i].0.label).collect();
+        assert!(labels.contains(&"Geany") && labels.contains(&"Python 3"), "{labels:?}");
     }
 
     #[test]

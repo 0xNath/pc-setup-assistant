@@ -225,7 +225,11 @@ fn friendly_package(name: &str) -> String {
     };
     known
         .map(str::to_string)
-        .or_else(|| crate::catalog::label_for_package(name).map(|(l, d)| format!("{l} ({})", d.to_lowercase())))
+        .or_else(|| {
+            crate::catalog::label_for_package(name)
+                .or_else(|| crate::catalog::label_for_flatpak(name))
+                .map(|(l, d)| format!("{l} ({})", d.to_lowercase()))
+        })
         .unwrap_or_else(|| name.to_string())
 }
 
@@ -1008,27 +1012,50 @@ fn connect_wifi(ssid: &str, security: WifiSecurity) -> Outcome {
 /// Several related actions under a single agreement (gentler for beginners).
 /// Stops at the first failure. Returns one outcome per action that was attempted.
 pub fn execute_batch(intro: &str, actions: &[Action], dry_run: bool) -> Vec<Outcome> {
-    let mut prepared = Vec::new();
-    for a in actions {
-        match prepare(a) {
-            Ok(p) => prepared.push((a, p)),
-            Err(e) => ui::warn(&format!("I'll skip one step ({}): {e}.", a.describe_for_user())),
-        }
+    // One outcome per action, in order (callers zip them with `actions`).
+    // A step that needs a tool installed by an earlier step of the same group
+    // (e.g. Snapper's setup after installing Snapper) is prepared just before
+    // it runs, not now.
+    enum Step {
+        Ready(Box<Prepared>),
+        Later,
+        Skip(String),
     }
-    if prepared.is_empty() {
-        return Vec::new();
+    let mut steps = Vec::new();
+    for (i, a) in actions.iter().enumerate() {
+        let installs_before =
+            actions[..i].iter().any(|b| matches!(b, Action::InstallPackages { .. } | Action::InstallFlatpaks { .. }));
+        steps.push(match prepare(a) {
+            Ok(p) => Step::Ready(Box::new(p)),
+            Err(_) if installs_before => Step::Later,
+            Err(e) => {
+                ui::warn(&format!("I'll skip one step ({}): {e}.", a.describe_for_user()));
+                Step::Skip(e)
+            }
+        });
+    }
+    let runnable = steps.iter().filter(|s| !matches!(s, Step::Skip(_))).count();
+    let skipped = |steps: Vec<Step>, out: fn() -> Outcome| -> Vec<Outcome> {
+        steps.into_iter().map(|s| if let Step::Skip(e) = s { Outcome::Failed(e) } else { out() }).collect()
+    };
+    if runnable == 0 {
+        return skipped(steps, || Outcome::Declined);
     }
     println!();
     ui::say(intro);
-    for (a, _) in &prepared {
-        ui::bullet(&a.describe_for_user());
+    for (a, s) in actions.iter().zip(&steps) {
+        if !matches!(s, Step::Skip(_)) {
+            ui::bullet(&a.describe_for_user());
+        }
     }
-    for (a, p) in &prepared {
-        show(a, p);
+    for (a, s) in actions.iter().zip(&steps) {
+        if let Step::Ready(p) = s {
+            show(a, p);
+        }
     }
     if dry_run {
         ui::info(&ui::yellow("(dry run: nothing was executed)"));
-        return prepared.iter().map(|_| Outcome::DryRun).collect();
+        return skipped(steps, || Outcome::DryRun);
     }
     if !ui::ask_yes_no(
         "confirm-batch",
@@ -1037,20 +1064,39 @@ pub fn execute_batch(intro: &str, actions: &[Action], dry_run: bool) -> Vec<Outc
         "I'll do exactly the steps listed above, nothing more. Say no to skip them.",
     ) {
         ui::info("Okay, I've skipped these steps.");
-        return prepared.iter().map(|_| Outcome::Declined).collect();
+        return skipped(steps, || Outcome::Declined);
     }
-    if prepared.iter().any(|(_, p)| p.elevate) && !confirm_admin_password() {
-        return vec![Outcome::Failed("administrator password not accepted".into())];
+    let needs_root = steps.iter().any(|s| matches!(s, Step::Ready(p) if p.elevate))
+        || actions.iter().zip(&steps).any(|(a, s)| matches!(s, Step::Later) && a.plan().is_ok_and(|p| p.needs_root));
+    if needs_root && !confirm_admin_password() {
+        return actions.iter().map(|_| Outcome::Failed("administrator password not accepted".into())).collect();
     }
-    check_space(&prepared.iter().map(|(a, _)| *a).collect::<Vec<_>>());
+    check_space(
+        &actions.iter().zip(&steps).filter(|(_, s)| !matches!(s, Step::Skip(_))).map(|(a, _)| a).collect::<Vec<_>>(),
+    );
     let mut outcomes = Vec::new();
-    for (a, p) in prepared {
-        let out = run(a, p);
-        let failed = !out.ok();
-        outcomes.push(out);
-        if failed {
-            break;
+    let mut stopped = false;
+    for (a, s) in actions.iter().zip(steps) {
+        if stopped {
+            outcomes.push(Outcome::Declined);
+            continue;
         }
+        let out = match s {
+            Step::Skip(e) => Outcome::Failed(e),
+            Step::Ready(p) => run(a, *p),
+            Step::Later => match prepare(a) {
+                Ok(p) => {
+                    show(a, &p);
+                    run(a, p)
+                }
+                Err(e) => {
+                    ui::warn(&format!("I'll skip one step ({}): {e}.", a.describe_for_user()));
+                    Outcome::Failed(e)
+                }
+            },
+        };
+        stopped = matches!(out, Outcome::Failed(_));
+        outcomes.push(out);
     }
     outcomes
 }
@@ -1141,6 +1187,22 @@ mod tests {
         };
         assert!(q.plan().unwrap().args.last().unwrap().ends_with("install mpv"));
         assert!(WebApp::WhatsApp.desktop_entry().contains("Exec=xdg-open https://web.whatsapp.com"));
+    }
+
+    #[test]
+    fn batch_reports_one_outcome_per_step_in_dry_run() {
+        // A tool that doesn't exist, after an install step: deferred, not dropped.
+        let list = [
+            Action::InstallPackages { pm: PackageManager::Pacman, packages: vec!["snapper".into()] },
+            Action::CreateSnapperRootConfig,
+        ];
+        let outs = execute_batch("test", &list, true);
+        assert_eq!(outs.len(), list.len());
+    }
+
+    #[test]
+    fn flatpak_apps_have_friendly_names() {
+        assert!(friendly_package("com.abisource.AbiWord").starts_with("AbiWord"));
     }
 
     #[test]

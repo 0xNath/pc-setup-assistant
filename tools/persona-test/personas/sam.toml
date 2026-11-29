@@ -22,4 +22,4 @@ cmd = "command -v firefox || command -v firefox-esr || command -v falkon"
 
 [[check]]
 name = "Sam can do homework (a writing program)"
-cmd = "command -v abiword || command -v gnumeric || command -v libreoffice || command -v zathura"
+cmd = "command -v abiword || command -v gnumeric || command -v libreoffice || flatpak info --user com.abisource.AbiWord"
