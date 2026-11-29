@@ -124,6 +124,13 @@ before each persona:
 --before-each "$VM reset debian && $VM push debian ../../target/x86_64-unknown-linux-musl/release/pc-setup-assistant"
 ```
 
+To test another build (a branch, a fix) in a clean VM, reset it and push your binary
+before each persona:
+
+```sh
+--before-each "$VM reset debian && $VM push debian ../../target/x86_64-unknown-linux-musl/release/pc-setup-assistant"
+```
+
 To look around inside a VM yourself, use `tools/vm/vm.sh ssh debian`. The user
 is `alex` and the password is `sunflower`. VM state lives in
 `~/.cache/pc-setup-assistant-vms`; delete that folder to clean everything up.
