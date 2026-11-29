@@ -24,6 +24,8 @@ pub enum Event {
 }
 
 pub struct Transcript {
+    /// The raw terminal stream (for debugging).
+    pub raw: String,
     /// Everything shown on screen, ANSI-stripped, with markers replaced by `⟦kind:id⟧`.
     pub screen: String,
     pub events: Vec<Event>,
@@ -58,9 +60,16 @@ pub fn clean(raw: &str) -> String {
                 }
                 Some(']') => {
                     it.next();
+                    // OSC ends with BEL, or with ST (ESC \\), as systemd's OSC 3008 does.
                     let mut body = String::new();
-                    for n in it.by_ref() {
+                    while let Some(n) = it.next() {
                         if n == '\x07' {
+                            break;
+                        }
+                        if n == '\x1b' {
+                            if it.peek() == Some(&'\\') {
+                                it.next();
+                            }
                             break;
                         }
                         body.push(n);
@@ -294,7 +303,15 @@ pub fn run(persona: &Persona, o: &Options) -> Result<Transcript, String> {
         rest = &rest[open + close + 1..];
     }
     let _ = child.kill();
-    Ok(Transcript { screen: clean(&raw), events, exit_code, timed_out, duration: start.elapsed(), sent })
+    Ok(Transcript {
+        screen: clean(&raw),
+        raw: raw.clone(),
+        events,
+        exit_code,
+        timed_out,
+        duration: start.elapsed(),
+        sent,
+    })
 }
 
 #[cfg(test)]
@@ -305,6 +322,7 @@ mod tests {
     fn cleaning() {
         assert_eq!(clean("\x1b[1mhi\x1b[0m\x1b]7710;pcsa;yesno;wifi-help\x07"), "hi⟦yesno:wifi-help⟧");
         assert_eq!(clean("\r  50%\r  100%\n"), "  100%\n");
+        assert_eq!(clean("a\x1b]3008;start=x;type=session\x1b\\b\x1b]7710;pcsa;end;done\x07"), "ab⟦end:done⟧");
         assert_eq!(external_prompt("blah\n  Your password (for administrator rights): "), Some("admin"));
         assert_eq!(external_prompt("Password (802-11-wireless-security.psk): "), Some("wifi"));
         assert_eq!(external_prompt("hello"), None);
