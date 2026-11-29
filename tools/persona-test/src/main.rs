@@ -100,6 +100,11 @@ fn sh(cmd: &str) -> (bool, String) {
     }
 }
 
+/// A command to run on the tested machine (through --check-prefix, if any).
+fn in_machine(prefix: &str, cmd: &str) -> String {
+    if prefix.is_empty() { cmd.to_string() } else { format!("{prefix} {}", shell_quote(cmd)) }
+}
+
 fn shell_quote(s: &str) -> String {
     format!("'{}'", s.replace('\'', r"'\''"))
 }
@@ -163,6 +168,15 @@ fn main() -> ExitCode {
             let (ok, last) = sh(cmd);
             println!("{}", if ok { "ok".to_string() } else { format!("FAILED ({last})") });
         }
+        if let Some(setup) = p.setup.as_ref().filter(|_| !a.skip_machine_checks) {
+            print!("  setting the scene... ");
+            let (ok, last) = sh(&in_machine(&a.check_prefix, setup));
+            println!("{}", if ok { "ok".to_string() } else { format!("FAILED ({last})") });
+            if !ok {
+                any_fail = true;
+                continue;
+            }
+        }
         let mut env = vec![
             ("PCSA_TEST_MARKERS".to_string(), "1".to_string()),
             ("COLUMNS".into(), "80".into()),
@@ -195,12 +209,7 @@ fn main() -> ExitCode {
             .iter()
             .filter(|_| !a.skip_machine_checks)
             .map(|c| {
-                let cmd = if a.check_prefix.is_empty() {
-                    c.cmd.clone()
-                } else {
-                    format!("{} {}", a.check_prefix, shell_quote(&c.cmd))
-                };
-                let (ok, out) = sh(&cmd);
+                let (ok, out) = sh(&in_machine(&a.check_prefix, &c.cmd));
                 (c.name.clone(), ok, if ok { String::new() } else { out })
             })
             .collect();

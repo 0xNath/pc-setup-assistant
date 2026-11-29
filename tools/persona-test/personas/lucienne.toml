@@ -1,0 +1,45 @@
+name = "Lucienne, 70"
+summary = "Uses Linux now, but her small disk can't hold all her Windows files. She has a USB stick: the photos and letters go into Linux, the videos and old downloads onto the stick. Needs the fake Windows disk and a USB disk (vm.sh windows-disk debian; vm.sh usb-disk debian)."
+level = 1
+style = "polite"
+admin_password = "sunflower"
+# The USB stick is plugged in and opened (as a desktop would), and Linux has only 3 GB free.
+setup = "echo sunflower | sudo -S -p '' sh -c 'mkdir -p /media/alex/CLE-USB && mount LABEL=CLE-USB /media/alex/CLE-USB' && fallocate -l $(( $(df --output=avail -B1 ~ | tail -1) - 3 * 1024 * 1024 * 1024 )) ~/.filler && sudo -k"
+
+[answers]
+mode = "pick:Windows"
+win-mode = "pick:2"
+win-copy = "yes"
+win-external = "yes"
+win-external-ready = "yes"
+win-free = "no"
+
+[expect]
+plain_language = true
+voice_offered = false
+max_reasks = 3
+max_minutes = 20
+
+[[check]]
+name = "Her 160 photos are in Linux"
+cmd = "test $(find ~/Pictures/'From Windows' -type f | wc -l) -eq 160"
+
+[[check]]
+name = "Her 30 letters are in Linux"
+cmd = "test $(find ~/Documents/'From Windows' -type f | wc -l) -eq 30"
+
+[[check]]
+name = "The wedding video is on the USB stick, complete"
+cmd = "test $(stat -c %s '/media/alex/CLE-USB/From Windows (Odette)/Videos/Mariage de Julie.mp4') -eq 1572864000"
+
+[[check]]
+name = "The old downloads are on the USB stick"
+cmd = "test $(find '/media/alex/CLE-USB/From Windows (Odette)/Downloads' -type f | wc -l) -eq 2"
+
+[[check]]
+name = "Linux still has room to breathe (over 1 GB free)"
+cmd = "test $(df --output=avail -B1 ~ | tail -1) -gt 1000000000"
+
+[[check]]
+name = "Nothing on Windows was deleted (220 files)"
+cmd = "echo sunflower | sudo -S -p '' sh -c 'mount --mkdir -t ntfs3 -o ro /dev/vdb3 /run/chk && find /run/chk/Users/Odette -type f | wc -l > /tmp/n; umount /run/chk' && test $(cat /tmp/n) -eq 220"
