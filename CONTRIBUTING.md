@@ -10,7 +10,11 @@ intimidating, so **kindness and clarity matter as much as code**.
 - **Wording:** if a sentence would confuse your grandmother, it's a bug.
 - **Distribution support:** package names in `src/catalog.rs`, Flathub IDs, and
   reports from NixOS, Qubes OS or gaming distributions (see docs/TESTING.md).
-- **Translations:** not started yet. Open an issue to discuss the approach.
+- **Translations:** French is in [`i18n/fr.txt`](i18n/fr.txt). Each entry is
+  an `en:` line (the exact English sentence) followed by its `fr:` line. Keep
+  `{placeholders}` unchanged and use non-breaking spaces where French typography
+  needs them. A missing sentence just stays in English. A new language needs a
+  new file and a few lines in `src/i18n.rs`; open an issue first.
 
 ## Ground rules for code
 

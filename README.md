@@ -46,6 +46,8 @@ and never changes anything without asking first.
 - A printer, automatic photo backups, bigger text on screen
 
 **Adapts to the person**
+- **English and French** (« Bonjour, et bienvenue ! »), chosen from the system's
+  language or with `--lang fr`. The polite "vous" is used throughout.
 - Three comfort levels. Beginners get everyday words ("save points", "freeze
   guard"), fewer questions, one confirmation per group of steps, and a heads-up
   before every password prompt.
@@ -88,6 +90,7 @@ cargo build --release
 |---|---|
 | `--dry-run` | Show what would be done, change nothing |
 | `--no-llm` | No AI (fastest on very old machines) |
+| `--lang en` / `fr` | Interface language (default: your system's language) |
 | `--model qwen2.5-0.5b` / `qwen2.5-1.5b` | Choose the built-in AI (default: chosen from your RAM) |
 | `--download-model` | Download and verify the AI ahead of time, for offline installs |
 | `--llm-url http://127.0.0.1:11434/v1` | Use a local Ollama or llama.cpp server instead (localhost only) |

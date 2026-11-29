@@ -96,10 +96,10 @@ pub fn snapshots(profile: &SystemProfile, a: &SnapshotAnswers) -> Option<Recomme
         actions.push(Action::EnableService("snapper-timeline.timer".into()));
         actions.push(Action::EnableService("snapper-cleanup.timer".into()));
     } else {
-        explanation.push(format!(
-            "Your system uses {}, so I recommend Timeshift in rsync mode: it copies your system files \
+        explanation.push(crate::i18n::tf(
+            "Your system uses {v1}, so I recommend Timeshift in rsync mode: it copies your system files \
              to a safe place and lets you roll back if an update goes wrong.",
-            profile.root_fs.as_deref().unwrap_or("a classic filesystem")
+            &[("v1", (profile.root_fs.as_deref().unwrap_or("a classic filesystem")).to_string().as_str())],
         ));
         explanation.push(
             "To spare a small disk, keep only 3 daily and 1 weekly snapshot, and exclude /home \
@@ -111,9 +111,9 @@ pub fn snapshots(profile: &SystemProfile, a: &SnapshotAnswers) -> Option<Recomme
     if let Some(avail) = profile.root_avail
         && avail < 20 * 1024 * 1024 * 1024
     {
-        explanation.push(format!(
-            "Heads-up: only {} is free on your system disk. Snapshots need room; consider freeing some space first.",
-            crate::ui::human_bytes(avail)
+        explanation.push(crate::i18n::tf(
+            "Heads-up: only {v1} is free on your system disk. Snapshots need room; consider freeing some space first.",
+            &[("v1", (crate::ui::human_bytes(avail)).to_string().as_str())],
         ));
         simple.push("Your computer is a bit short on space, so I'll keep only a few save points.".into());
     }

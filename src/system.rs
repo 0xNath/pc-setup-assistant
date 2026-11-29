@@ -184,10 +184,13 @@ impl SystemProfile {
     pub fn friendly_summary(&self) -> String {
         let storage: u64 = self.disks.iter().filter(|d| !d.removable).map(|d| d.size).sum();
         let name = if self.distro_short.is_empty() { "Linux" } else { self.distro_short.trim() };
-        format!(
-            "Your computer runs {name}, with {} of memory and {} of storage.",
-            crate::ui::friendly_size(self.ram_mb * 1024 * 1024),
-            crate::ui::friendly_size(storage)
+        crate::i18n::tf(
+            "Your computer runs {name}, with {v1} of memory and {v2} of storage.",
+            &[
+                ("name", (name).to_string().as_str()),
+                ("v1", (crate::ui::friendly_size(self.ram_mb * 1024 * 1024)).to_string().as_str()),
+                ("v2", (crate::ui::friendly_size(storage)).to_string().as_str()),
+            ],
         )
     }
 
@@ -209,7 +212,7 @@ impl SystemProfile {
             if self.uefi { "UEFI" } else { "Legacy BIOS" },
         );
         if let Some(fs) = &self.root_fs {
-            s.push_str(&format!("System filesystem: {fs}"));
+            s.push_str(&crate::i18n::tf("System filesystem: {fs}", &[("fs", (fs).to_string().as_str())]));
             if let Some(a) = self.root_avail {
                 s.push_str(&format!(" ({} free)", crate::ui::human_bytes(a)));
             }
