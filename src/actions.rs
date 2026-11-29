@@ -125,6 +125,47 @@ pub enum Action {
     WifiConnect {
         ssid: String,
     },
+    /// Read-only: how small the Windows (NTFS) partition can get, and whether it's safe.
+    NtfsInfo {
+        device: String,
+        /// Right after a resize, ntfsresize itself flags the volume for Windows to check at
+        /// its next start; `--force` looks past that flag (consistency is still verified).
+        after_resize: bool,
+    },
+    /// Opens the Windows partition at `windows::MOUNTPOINT`, owned by this user.
+    MountWindows {
+        device: String,
+        writable: bool,
+    },
+    UnmountWindows,
+    /// Read-only: the disk's partition table, saved as a backup before changing it.
+    DumpPartitionTable {
+        disk: String,
+    },
+    /// Dry run of the NTFS shrink: nothing is written.
+    NtfsResizeTest {
+        device: String,
+        size: u64,
+    },
+    NtfsResize {
+        device: String,
+        size: u64,
+    },
+    /// Sets partition `number`'s size (start unchanged), after its filesystem was shrunk.
+    ResizePartition {
+        disk: String,
+        number: u32,
+        sectors: u64,
+    },
+    /// Tells the kernel about the new partition size.
+    RereadPartition {
+        disk: String,
+        number: u32,
+    },
+    /// Deletes files the person picked, inside the opened Windows Users folder only.
+    DeleteWindowsFiles {
+        paths: Vec<PathBuf>,
+    },
     /// Adds the Flathub app store for this user (no administrator rights needed).
     AddFlathub,
     /// Installs Flatpak apps for this user only.
@@ -162,6 +203,16 @@ pub fn valid_package_name(name: &str) -> bool {
         && name.len() <= 100
         && name.chars().next().is_some_and(|c| c.is_ascii_alphanumeric())
         && name.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || "+._-".contains(c))
+}
+
+/// Block device paths: /dev/ followed by a kernel name (sda, vdb3, nvme0n1p3, mmcblk0p2).
+pub fn valid_device(dev: &str) -> bool {
+    dev.strip_prefix("/dev/").is_some_and(|n| {
+        !n.is_empty()
+            && n.len() <= 32
+            && n.chars().all(|c| c.is_ascii_alphanumeric())
+            && n.chars().next().is_some_and(|c| c.is_ascii_lowercase())
+    })
 }
 
 pub fn valid_unit_name(name: &str) -> bool {
@@ -223,6 +274,25 @@ impl Action {
             Self::WifiRadioOn => "Turn on the Wi-Fi radio".into(),
             Self::CreateSnapperRootConfig => "Create Snapper's configuration for the system (/)".into(),
             Self::WifiConnect { ssid } => format!("Connect to the Wi-Fi network \"{}\"", ui::sanitize(ssid)),
+            Self::NtfsInfo { device, .. } => format!("Check the Windows partition {device} (read-only)"),
+            Self::MountWindows { device, writable } => {
+                format!("Open the Windows partition {device} ({})", if *writable { "read-write" } else { "read-only" })
+            }
+            Self::UnmountWindows => "Close the Windows partition".into(),
+            Self::DumpPartitionTable { disk } => format!("Save a backup of {disk}'s partition table"),
+            Self::NtfsResizeTest { device, size } => {
+                format!("Test shrinking {device} to {} (no change)", ui::human_bytes(*size))
+            }
+            Self::NtfsResize { device, size } => {
+                format!("Shrink the Windows filesystem on {device} to {}", ui::human_bytes(*size))
+            }
+            Self::ResizePartition { disk, number, sectors } => {
+                format!("Set partition {number} of {disk} to {sectors} sectors")
+            }
+            Self::RereadPartition { disk, number } => format!("Update the kernel's view of {disk} partition {number}"),
+            Self::DeleteWindowsFiles { paths } => {
+                format!("Delete {} item(s) from the Windows user folders", paths.len())
+            }
             Self::AddFlathub => "Add the Flathub app store (for this user)".into(),
             Self::InstallFlatpaks { apps } => format!("Install from Flathub (for this user): {}", apps.join(", ")),
             Self::CreateWebShortcut(w) => format!("Create a menu shortcut \"{}\" ({})", w.name(), w.url()),
@@ -269,6 +339,18 @@ impl Action {
             Self::WifiRadioOn => "Turn on the Wi-Fi".into(),
             Self::CreateSnapperRootConfig => "Prepare the save points".into(),
             Self::WifiConnect { ssid } => format!("Connect to the Wi-Fi network \"{}\"", ui::sanitize(ssid)),
+            Self::NtfsInfo { .. } => "Look at the Windows part of the disk, without changing it".into(),
+            Self::MountWindows { writable: false, .. } => "Open your Windows files, without changing them".into(),
+            Self::MountWindows { writable: true, .. } => {
+                "Open your Windows files, so I can delete the ones you picked".into()
+            }
+            Self::UnmountWindows => "Close your Windows files".into(),
+            Self::DumpPartitionTable { .. } => "Write down how the disk is divided today, just in case".into(),
+            Self::NtfsResizeTest { .. } => "Rehearse making Windows smaller, without changing anything".into(),
+            Self::NtfsResize { size, .. } => format!("Make Windows smaller ({})", ui::friendly_size(*size)),
+            Self::ResizePartition { .. } => "Give the freed space to Linux".into(),
+            Self::RereadPartition { .. } => "Let the computer see the new layout".into(),
+            Self::DeleteWindowsFiles { paths } => format!("Delete the {} item(s) you picked", paths.len()),
             Self::AddFlathub => "Connect to the free app store Flathub".into(),
             Self::InstallFlatpaks { apps } => {
                 format!("Install {}", apps.iter().map(|a| friendly_package(a)).collect::<Vec<_>>().join(", "))
@@ -355,6 +437,87 @@ impl Action {
                 let mut args = s(&["--ask", "--wait", "30", "device", "wifi", "connect"]);
                 args.push(ssid.clone());
                 Plan { interactive: true, ..plan(false, "nmcli", args) }
+            }
+            Self::NtfsInfo { device, after_resize } => {
+                check_device(device)?;
+                let mut args = vec!["--info".to_string(), "--no-progress-bar".into()];
+                if *after_resize {
+                    args.push("--force".into());
+                }
+                args.push(device.clone());
+                plan(true, "ntfsresize", args)
+            }
+            Self::MountWindows { device, writable } => {
+                check_device(device)?;
+                // The kernel's ntfs3 driver when present (no extra tool), else ntfs-3g.
+                let fstype = if kernel_has_ntfs3() { "ntfs3" } else { "ntfs-3g" };
+                let ids = current_ids();
+                let opts = format!("{},uid={},gid={},umask=077", if *writable { "rw" } else { "ro" }, ids.0, ids.1);
+                plan(
+                    true,
+                    "mount",
+                    vec![
+                        "--mkdir".into(),
+                        "-t".into(),
+                        fstype.into(),
+                        "-o".into(),
+                        opts,
+                        device.clone(),
+                        crate::windows::MOUNTPOINT.into(),
+                    ],
+                )
+            }
+            Self::UnmountWindows => plan(true, "umount", vec![crate::windows::MOUNTPOINT.into()]),
+            Self::DumpPartitionTable { disk } => {
+                check_device(disk)?;
+                plan(true, "sfdisk", vec!["--dump".into(), disk.clone()])
+            }
+            Self::NtfsResizeTest { device, size } | Self::NtfsResize { device, size } => {
+                check_device(device)?;
+                if *size < crate::windows::GIB {
+                    return Err("refusing an implausibly small size".into());
+                }
+                let mut args = vec!["--size".into(), size.to_string(), "--no-progress-bar".into()];
+                if matches!(self, Self::NtfsResizeTest { .. }) {
+                    args.push("--no-action".into());
+                }
+                args.push(device.clone());
+                // ntfsresize asks "Are you sure you want to proceed (y/[n])?": we already asked.
+                Plan { stdin: Some("y\n".into()), ..plan(true, "ntfsresize", args) }
+            }
+            Self::ResizePartition { disk, number, sectors } => {
+                check_device(disk)?;
+                if *number == 0 || *sectors < crate::windows::GIB / 4096 {
+                    return Err("refusing an implausible partition size".into());
+                }
+                Plan {
+                    // ", <size>": keep the start, set the size (in sectors).
+                    stdin: Some(format!(",{sectors}\n")),
+                    ..plan(
+                        true,
+                        "sfdisk",
+                        vec![
+                            "--no-reread".into(),
+                            "--no-tell-kernel".into(),
+                            "-N".into(),
+                            number.to_string(),
+                            disk.clone(),
+                        ],
+                    )
+                }
+            }
+            Self::RereadPartition { disk, number } => {
+                check_device(disk)?;
+                plan(true, "partx", vec!["-u".into(), "--nr".into(), number.to_string(), disk.clone()])
+            }
+            Self::DeleteWindowsFiles { paths } => {
+                if paths.is_empty() || paths.iter().any(|p| !crate::windows::deletable(p)) {
+                    return Err("refusing to delete outside the Windows user folders".into());
+                }
+                let mut args = vec!["-rf".into(), "--".into()];
+                args.extend(paths.iter().map(|p| p.display().to_string()));
+                // The partition is opened as this user: no administrator rights needed.
+                plan(false, "rm", args)
             }
             Self::AddFlathub => plan(
                 false,
@@ -446,6 +609,67 @@ impl Action {
             Self::QubesUpdateDom0 => plan(true, "qubes-dom0-update", s(&["-y"])),
             Self::QubesUpdateTemplates => plan(false, "qubes-vm-update", Vec::new()),
         })
+    }
+}
+
+fn check_device(dev: &str) -> Result<(), String> {
+    if valid_device(dev) && std::path::Path::new(dev).exists() {
+        Ok(())
+    } else {
+        Err(format!("'{}' is not a disk or partition on this computer", ui::sanitize(dev)))
+    }
+}
+
+fn kernel_has_ntfs3() -> bool {
+    std::fs::read_to_string("/proc/filesystems").is_ok_and(|f| f.lines().any(|l| l.trim_end().ends_with("ntfs3")))
+        || std::fs::read_to_string("/proc/sys/kernel/osrelease").is_ok_and(|r| {
+            let base = format!("/lib/modules/{}/kernel/fs/ntfs3", r.trim());
+            std::path::Path::new(&base).exists()
+        })
+}
+
+/// This user's uid and gid (so the opened Windows files belong to them).
+fn current_ids() -> (u32, u32) {
+    let status = std::fs::read_to_string("/proc/self/status").unwrap_or_default();
+    let field = |k: &str| {
+        status
+            .lines()
+            .find(|l| l.starts_with(k))
+            .and_then(|l| l.split_whitespace().nth(1))
+            .and_then(|v| v.parse().ok())
+            .unwrap_or(0)
+    };
+    (field("Uid:"), field("Gid:"))
+}
+
+/// Closes the Windows partition if the assistant opened it. Closing what we
+/// opened ourselves needs no new agreement; it's never anything else.
+pub fn close_windows() {
+    let mounted = std::fs::read_to_string("/proc/mounts")
+        .is_ok_and(|m| m.lines().any(|l| l.split_whitespace().nth(1) == Some(crate::windows::MOUNTPOINT)));
+    if !mounted {
+        return;
+    }
+    if let Ok(mut p) = prepare(&Action::UnmountWindows) {
+        let _ = p.cmd.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).status();
+    }
+}
+
+/// Runs a privileged *read-only* step and returns its output (stdout + stderr).
+pub fn run_captured(action: &Action) -> Result<String, String> {
+    if !matches!(action, Action::NtfsInfo { .. } | Action::DumpPartitionTable { .. }) {
+        return Err("only read-only steps can be captured".into());
+    }
+    let mut p = prepare(action)?;
+    if p.elevate && !confirm_admin_password() {
+        return Err("administrator password not accepted".into());
+    }
+    let out = p.cmd.stdin(Stdio::null()).output().map_err(|e| e.to_string())?;
+    let text = format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
+    if out.status.success() || matches!(action, Action::NtfsInfo { .. }) {
+        Ok(text)
+    } else {
+        Err(ui::sanitize(text.trim()))
     }
 }
 
@@ -808,6 +1032,21 @@ mod tests {
         };
         assert!(q.plan().unwrap().args.last().unwrap().ends_with("install mpv"));
         assert!(WebApp::WhatsApp.desktop_entry().contains("Exec=xdg-open https://web.whatsapp.com"));
+    }
+
+    #[test]
+    fn disk_actions_are_validated() {
+        assert!(valid_device("/dev/sda3") && valid_device("/dev/nvme0n1p3") && valid_device("/dev/vdb"));
+        assert!(
+            !valid_device("/dev/../etc")
+                && !valid_device("sda")
+                && !valid_device("/dev/sda;rm")
+                && !valid_device("/dev/")
+        );
+        let del = Action::DeleteWindowsFiles { paths: vec!["/run/pcsa-windows/Windows/System32".into()] };
+        assert!(del.plan().is_err());
+        let del = Action::DeleteWindowsFiles { paths: vec!["/home/alex".into()] };
+        assert!(del.plan().is_err());
     }
 
     #[test]

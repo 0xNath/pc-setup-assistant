@@ -418,18 +418,31 @@ pub fn run(cfg: Config) -> ExitCode {
         return finish(&mut ctx);
     }
 
-    let mode = ui::choose(
+    let windows_here = !crate::windows::detect(&ctx.profile).is_empty();
+    let mut options = vec![
+        "Set up my computer, step by step",
+        "My computer is already set up: add useful extras (passwords, phone, email, WhatsApp...)",
+        "Both: set up first, then the extras",
+    ];
+    if windows_here {
+        options.push("I'm moving from Windows: make room for Linux on this computer");
+    }
+    options.push("Nothing today, thank you");
+    let mut mode = ui::choose(
         "mode",
         "What would you like to do today?",
-        &[
-            "Set up my computer, step by step",
-            "My computer is already set up: add useful extras (passwords, phone, email, WhatsApp...)",
-            "Both: set up first, then the extras",
-            "Nothing today, thank you",
-        ],
+        &options,
         Some(0),
         "The step-by-step setup covers the internet, safety and programs. The extras are handy additions for daily life.",
     );
+    if windows_here && mode == 3 {
+        ui::heading("Moving from Windows");
+        crate::migration::make_room(&ctx.profile, ctx.cfg.dry_run, &mut ctx.done);
+        return finish(&mut ctx);
+    }
+    if windows_here && mode == 4 {
+        mode = 3;
+    }
     if mode == 3 {
         ui::say("That's perfectly fine. I'm here whenever you need me.");
         return finish(&mut ctx);
