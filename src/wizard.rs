@@ -111,44 +111,229 @@ const PLAIN_WORDS: &[(&str, &str)] = &[
     ("distro", "system"),
     ("ram", "memory"),
     ("cpu", "processor"),
+    ("lts", "long-term"),
+    ("rsync", "file-copy"),
 ];
 
 /// Rewrites [`PLAIN_WORDS`] in a stream of characters, word by word.
+/// Commands are left alone: anything in `backticks`, anything that looks like
+/// a command or path (`mkfs.ext4`, `/dev/sda`, `--force`), and "sudo" when a
+/// command follows it ("sudo apt install").
 #[derive(Default)]
 struct PlainWords {
-    word: String,
+    token: String,
+    in_code: bool,
+    /// A "sudo" waiting to see what follows it, and the spaces after it.
+    pending: Option<(String, String)>,
+    /// The rest of this line is a command ("sudo apt install timeshift").
+    line_code: bool,
+}
+
+/// Programs an AI answer may show after "sudo".
+const COMMANDS: &[&str] = &[
+    "apt",
+    "apt-get",
+    "dnf",
+    "pacman",
+    "zypper",
+    "flatpak",
+    "snap",
+    "systemctl",
+    "nano",
+    "vi",
+    "vim",
+    "rm",
+    "cp",
+    "mv",
+    "mkdir",
+    "chmod",
+    "chown",
+    "mount",
+    "umount",
+    "fdisk",
+    "parted",
+    "gparted",
+    "timeshift",
+    "snapper",
+    "nixos-rebuild",
+    "reboot",
+    "ufw",
+    "firewall-cmd",
+    "nmcli",
+    "swapon",
+    "swapoff",
+    "grub-mkconfig",
+    "update-grub",
+    "dd",
+    "su",
+    "-i",
+    "-s",
+];
+
+fn looks_like_code(core: &str) -> bool {
+    core.starts_with('-') || core.contains(['.', '/', '_', '=', '$', '~', '|', '>', '<'])
+}
+
+/// The word without the punctuation around it: ("(", "kernel", ").").
+fn split_punct(token: &str) -> (&str, &str, &str) {
+    let is_p = |c: char| !c.is_alphanumeric() && !matches!(c, '-' | '/' | '.' | '_' | '~' | '$');
+    let start = token.find(|c: char| !is_p(c)).unwrap_or(token.len());
+    let rest = &token[start..];
+    // A sentence's final dot is punctuation, not part of a command.
+    let core = rest.trim_end_matches(|c: char| is_p(c) || c == '.');
+    (&token[..start], core, &rest[core.len()..])
+}
+
+fn plain_word(word: &str) -> String {
+    let lower = word.to_lowercase();
+    match PLAIN_WORDS.iter().find(|(w, _)| *w == lower) {
+        // "Kernel" → "System core", but "RAM" (an acronym) → "memory".
+        Some((_, plain))
+            if word.chars().next().is_some_and(char::is_uppercase)
+                && !(word.len() > 1 && word.chars().all(|c| !c.is_lowercase())) =>
+        {
+            let mut c = plain.chars();
+            c.next().map(|f| f.to_uppercase().collect::<String>() + c.as_str()).unwrap_or_default()
+        }
+        Some((_, plain)) => plain.to_string(),
+        None => word.to_string(),
+    }
+}
+
+/// Rewrites every word of a token ("long-term-support", "snapshots;").
+fn plain_token(token: &str) -> String {
+    let mut out = String::new();
+    let mut word = String::new();
+    for ch in token.chars() {
+        if ch.is_alphanumeric() || ch == '-' && !word.is_empty() {
+            word.push(ch);
+        } else {
+            out.push_str(&plain_word(&word));
+            word.clear();
+            out.push(ch);
+        }
+    }
+    out.push_str(&plain_word(&word));
+    out
 }
 
 impl PlainWords {
     fn feed(&mut self, ch: char, out: &mut dyn FnMut(&str)) {
-        if ch.is_alphanumeric() || ch == '-' && !self.word.is_empty() {
-            self.word.push(ch);
+        if ch == '`' {
+            self.flush_token(out);
+            self.resolve(true, out);
+            self.in_code = !self.in_code;
+            out("`");
+        } else if ch.is_whitespace() {
+            self.flush_token(out);
+            if ch == '\n' {
+                self.resolve(false, out);
+                self.line_code = false;
+            }
+            match &mut self.pending {
+                Some((_, gap)) => gap.push(ch),
+                None => out(&ch.to_string()),
+            }
         } else {
-            self.flush(out);
-            out(&ch.to_string());
+            self.token.push(ch);
+        }
+    }
+
+    /// Decides what a waiting "sudo" becomes, now that we know what follows.
+    fn resolve(&mut self, command_follows: bool, out: &mut dyn FnMut(&str)) {
+        if let Some((sudo, gap)) = self.pending.take() {
+            self.line_code = command_follows;
+            out(&if command_follows { sudo } else { plain_token(&sudo) });
+            out(&gap);
+        }
+    }
+
+    fn flush_token(&mut self, out: &mut dyn FnMut(&str)) {
+        if self.token.is_empty() {
+            return;
+        }
+        let token = std::mem::take(&mut self.token);
+        if self.in_code || self.line_code {
+            out(&token);
+            return;
+        }
+        let (_, core, after) = split_punct(&token);
+        let code = looks_like_code(core);
+        if self.pending.is_some() {
+            self.resolve(code || COMMANDS.contains(&core.to_lowercase().as_str()), out);
+            if self.line_code {
+                out(&token);
+                return;
+            }
+        }
+        if code {
+            out(&token);
+        } else if core.eq_ignore_ascii_case("sudo") && after.is_empty() {
+            self.pending = Some((token, String::new()));
+        } else {
+            out(&plain_token(&token));
         }
     }
 
     fn flush(&mut self, out: &mut dyn FnMut(&str)) {
-        if self.word.is_empty() {
+        self.flush_token(out);
+        self.resolve(false, out);
+    }
+}
+
+/// Word-wraps streamed text to 78 columns (2 of indent), word by word: a
+/// word that doesn't fit goes to the next line, so nothing passes column 80.
+struct Wrap {
+    col: usize,
+    word: String,
+    space: bool,
+}
+
+impl Wrap {
+    const WIDTH: usize = 78;
+    const INDENT: usize = 2;
+
+    fn new() -> Self {
+        Wrap { col: Self::INDENT, word: String::new(), space: false }
+    }
+
+    fn push(&mut self, ch: char, out: &mut String) {
+        match ch {
+            '\n' => {
+                self.flush_word(out);
+                out.push_str("\n  ");
+                self.col = Self::INDENT;
+                self.space = false;
+            }
+            ' ' => {
+                self.flush_word(out);
+                self.space = self.col > Self::INDENT;
+            }
+            _ => self.word.push(ch),
+        }
+    }
+
+    fn flush_word(&mut self, out: &mut String) {
+        let n = self.word.chars().count();
+        if n == 0 {
             return;
         }
-        let lower = self.word.to_lowercase();
-        match PLAIN_WORDS.iter().find(|(w, _)| *w == lower) {
-            // "Kernel" → "System core", but "RAM" (an acronym) → "memory".
-            Some((_, plain))
-                if self.word.chars().next().is_some_and(char::is_uppercase)
-                    && !(self.word.len() > 1 && self.word.chars().all(|c| !c.is_lowercase())) =>
-            {
-                let mut c = plain.chars();
-                let cap: String =
-                    c.next().map(|f| f.to_uppercase().collect::<String>() + c.as_str()).unwrap_or_default();
-                out(&cap);
-            }
-            Some((_, plain)) => out(plain),
-            None => out(&self.word),
+        let gap = usize::from(self.space);
+        if self.col + gap + n > Self::WIDTH && self.col > Self::INDENT {
+            out.push_str("\n  ");
+            self.col = Self::INDENT;
+        } else if gap == 1 {
+            out.push(' ');
+            self.col += 1;
         }
+        out.push_str(&self.word);
+        self.col += n;
         self.word.clear();
+        self.space = false;
+    }
+
+    fn finish(&mut self, out: &mut String) {
+        self.flush_word(out);
     }
 }
 
@@ -226,33 +411,32 @@ impl Ctx {
         ui::marker("ai-start", topic);
         print!("{} ", ui::cyan("◆"));
         let _ = std::io::stdout().flush();
-        let mut col = 2usize;
         let plain = ui::beginner();
         let mut words = PlainWords::default();
+        let mut wrap = Wrap::new();
         let mut shown = String::new();
-        let emit = |text: &str, col: &mut usize, shown: &mut String| {
+        let emit = |text: &str, wrap: &mut Wrap, shown: &mut String| {
             shown.push_str(text);
+            let mut out = String::new();
             for ch in text.chars() {
-                if ch == '\n' || (ch == ' ' && *col > 74) {
-                    print!("\n  ");
-                    *col = 2;
-                } else {
-                    print!("{ch}");
-                    *col += 1;
-                }
+                wrap.push(ch, &mut out);
             }
+            print!("{out}");
         };
         let result = engine.chat(&self.history, |tok| {
             for ch in tok.chars() {
                 if plain {
-                    words.feed(ch, &mut |t| emit(t, &mut col, &mut shown));
+                    words.feed(ch, &mut |t| emit(t, &mut wrap, &mut shown));
                 } else {
-                    emit(&ch.to_string(), &mut col, &mut shown);
+                    emit(&ch.to_string(), &mut wrap, &mut shown);
                 }
             }
             let _ = std::io::stdout().flush();
         });
-        words.flush(&mut |t| emit(t, &mut col, &mut shown));
+        words.flush(&mut |t| emit(t, &mut wrap, &mut shown));
+        let mut out = String::new();
+        wrap.finish(&mut out);
+        print!("{out}");
         println!();
         ui::marker("ai-end", topic);
         match result {
@@ -1405,6 +1589,48 @@ mod tests {
             out,
             "Keep a long-term-support system core. The save-point tool takes save points; check your memory."
         );
+        let mut out = String::new();
+        for ch in "Use the LTS version, or timeshift in rsync mode.".chars() {
+            w.feed(ch, &mut |t| out.push_str(t));
+        }
+        w.flush(&mut |t| out.push_str(t));
+        assert_eq!(out, "Use the long-term version, or the save-point tool in file-copy mode.");
+        // Commands stay commands.
+        let plain = |text: &str| {
+            let mut out = String::new();
+            let mut w = PlainWords::default();
+            for ch in text.chars() {
+                w.feed(ch, &mut |t| out.push_str(t));
+            }
+            w.flush(&mut |t| out.push_str(t));
+            out
+        };
+        assert_eq!(plain("Run sudo mkfs.ext4 /dev/sdXn now."), "Run sudo mkfs.ext4 /dev/sdXn now.");
+        assert_eq!(plain("Type `sudo snapper list` to see them."), "Type `sudo snapper list` to see them.");
+        assert_eq!(plain("Then sudo apt install timeshift."), "Then sudo apt install timeshift.");
+        assert_eq!(
+            plain("It asks for sudo, then your kernel."),
+            "It asks for the administrator password, then your system core."
+        );
+        assert_eq!(plain("You need sudo rights"), "You need the administrator password rights");
+    }
+
+    #[test]
+    fn ai_answers_never_pass_80_columns() {
+        let text = "Popular ones are Zoom, Jitsi, and Google Meet. Audacious is also very easy to use for music, \
+                    and OneDrive offers secure storage that allows you to back up your pictures.\nShort line.";
+        let mut w = Wrap::new();
+        let mut out = String::from("◆ ");
+        for ch in text.chars() {
+            w.push(ch, &mut out);
+        }
+        w.finish(&mut out);
+        for line in out.lines() {
+            assert!(line.chars().count() <= 80, "{line:?}");
+        }
+        let words = |s: &str| s.split_whitespace().filter(|w| *w != "◆").collect::<Vec<_>>().join(" ");
+        assert_eq!(words(&out), words(text));
+        assert!(out.ends_with("\n  Short line."), "{out:?}");
     }
 
     #[test]

@@ -257,7 +257,7 @@ fn read_answer(kind: &str, id: &str) -> String {
         match listen() {
             Some(heard) if !heard.trim().is_empty() => {
                 let heard = sanitize(heard.trim());
-                println!("  {} “{heard}”", dim(&t("You said:")));
+                print_block(&format!("  {} ", dim(&t("You said:"))), "    ", &format!("“{heard}”"));
                 marker("heard", &heard);
                 heard
             }
