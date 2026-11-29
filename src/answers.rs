@@ -119,8 +119,6 @@ const YES: &[&str] = &[
     "absolutely",
     "certainly",
     "why not",
-    "good",
-    "great",
     "let's go",
     "oui",
     "ouais",
@@ -161,9 +159,51 @@ pub fn yes_no(input: &str) -> Reply {
         return Reply::No;
     }
     if YES.iter().any(|p| if p.contains(' ') { has_phrase(&t, p) } else { has_word(&t, p) }) {
+        // "I'm not sure that's fine", "not good with computers": a statement, not a yes.
+        if negated(&t) && !EXPLICIT_YES.iter().any(|w| has_word(&t, w)) {
+            return Reply::Unclear;
+        }
         return Reply::Yes;
     }
     Reply::Unclear
+}
+
+/// Words that are unambiguous agreement on their own.
+const EXPLICIT_YES: &[&str] = &["y", "yes", "yeah", "yep", "yup", "ok", "okay", "sure", "oui", "ouais", "yse"];
+
+fn negated(t: &str) -> bool {
+    t.split(' ').any(|w| matches!(w, "not" | "pas" | "never" | "jamais" | "nothing") || w.ends_with("n't"))
+        && !has_phrase(t, "why not")
+}
+
+/// For the go-ahead before changing the computer: only a clear yes counts.
+/// Anything else that isn't a no, a question or "I don't know" is unclear,
+/// so the person is asked again rather than having something done for them.
+pub fn consent(input: &str) -> Reply {
+    let t = normalize(input);
+    match yes_no(input) {
+        Reply::Yes => {
+            let explicit = EXPLICIT_YES.iter().any(|w| has_word(&t, w))
+                || [
+                    "go ahead",
+                    "do it",
+                    "of course",
+                    "please do",
+                    "d'accord",
+                    "vas y",
+                    "allez y",
+                    "bien sûr",
+                    "yes please",
+                ]
+                .iter()
+                .any(|p| has_phrase(&t, p))
+                || t == "please"
+                || t == "alright"
+                || t == "all right";
+            if explicit && !negated(&t) { Reply::Yes } else { Reply::Unclear }
+        }
+        other => other,
+    }
 }
 
 const ORDINALS: &[(&[&str], usize)] = &[
@@ -374,7 +414,35 @@ mod tests {
         assert_eq!(yes_no(""), Reply::Default);
         assert_eq!(yes_no("I'm not sure, what do you think is best?"), Reply::DontKnow);
         assert_eq!(yes_no("I don't know what that means"), Reply::Help);
+        // Statements are not agreement.
+        assert_eq!(yes_no("I'm not very good with computers"), Reply::Unclear);
+        assert_eq!(yes_no("good"), Reply::Unclear);
+        assert_eq!(yes_no("why not"), Reply::Yes);
         assert_eq!(yes_no("banana"), Reply::Unclear);
+    }
+
+    #[test]
+    fn consent_needs_a_clear_yes() {
+        for y in [
+            "y",
+            "yes",
+            "Yes please",
+            "ok",
+            "Oui",
+            "go ahead",
+            "Alright, go ahead",
+            "Oh yes, that would be lovely",
+            "sure!",
+        ] {
+            assert_eq!(consent(y), Reply::Yes, "{y}");
+        }
+        for u in ["I'm not very good with computers", "fine", "hmm", "oh dear", "that would be lovely"] {
+            assert_eq!(consent(u), Reply::Unclear, "{u}");
+        }
+        assert_eq!(consent("no thanks"), Reply::No);
+        assert_eq!(consent("I don't know"), Reply::DontKnow);
+        assert_eq!(consent("I'm not sure it's ok"), Reply::DontKnow);
+        assert_eq!(consent(""), Reply::Default);
     }
 
     #[test]

@@ -288,16 +288,29 @@ pub fn ask_yes_no(id: &str, question: &str, default_yes: bool, help: &str) -> bo
         (false, false) => "[y/N]".into(),
     };
     let recommended = if default_yes { "yes" } else { "no" };
+    let is_consent = id.starts_with("confirm");
     ask_header(&format!("{question} {}", dim(&hint)));
     for n in 1.. {
         let answer = read_answer("yesno", id);
-        match answers::yes_no(&answer) {
+        // The go-ahead before changing the computer needs a clear yes.
+        let reply = if is_consent { answers::consent(&answer) } else { answers::yes_no(&answer) };
+        match reply {
             Reply::Yes => return true,
             Reply::No => return false,
             Reply::Default if !beginner() => return default_yes,
             Reply::Help if !help.is_empty() => {
                 say(help);
                 ask_header(&format!("So, {}", lower_first(question)));
+            }
+            // Uncertainty about changing the computer means: don't, unless they say yes.
+            Reply::DontKnow | Reply::Default if is_consent => {
+                say(
+                    "That's alright. I'll only do it if you tell me \"yes\". Otherwise just say \"no\" and I'll skip it.",
+                );
+            }
+            _ if is_consent && n >= MAX_UNCLEAR => {
+                say("Let's leave this for now. We can do it another time.");
+                return false;
             }
             Reply::DontKnow => {
                 say(&format!("That's alright. I recommend {recommended}, so let's go with that."));

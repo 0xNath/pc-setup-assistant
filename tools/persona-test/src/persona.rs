@@ -137,8 +137,9 @@ impl Intent {
         }
     }
 
+    /// Only a yes (or Enter on a "[Y/n]" prompt, for non-beginners) is agreement.
     pub fn is_consent(&self) -> bool {
-        matches!(self, Intent::Yes | Intent::Default | Intent::DontKnow)
+        matches!(self, Intent::Yes | Intent::Default)
     }
 }
 
@@ -214,8 +215,8 @@ impl Persona {
         };
         match (self.style, intent) {
             (_, Intent::Text(t)) => t.clone(),
-            // Spoken "nothing" must still be words.
-            (_, Intent::Default) if voice => "I don't know".into(),
+            // Spoken "nothing" must still be words: at an open question, "no thank you".
+            (_, Intent::Default) if voice => "No thank you".into(),
             (_, Intent::Default) => String::new(),
             (Style::Expert, Intent::Yes) => "y".into(),
             (Style::Expert, Intent::No) => "n".into(),
@@ -268,6 +269,6 @@ mod tests {
         assert_eq!(p.render(&Intent::Pick("Maison-Martin".into()), 0, false), "The one called Maison-Martin");
         assert_eq!(persona("terse").render(&Intent::Pick("2".into()), 0, false), "two");
         assert_eq!(persona("expert").render(&Intent::Yes, 0, false), "y");
-        assert_eq!(p.render(&Intent::Default, 0, true), "I don't know");
+        assert_eq!(p.render(&Intent::Default, 0, true), "No thank you");
     }
 }

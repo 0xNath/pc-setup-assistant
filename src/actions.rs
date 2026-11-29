@@ -304,9 +304,18 @@ impl Action {
             // Non-interactive flags: the user already agreed in our own, clearer words.
             Self::RefreshPackageIndex(pm) => match pm {
                 PackageManager::Pacman => plan(true, "pacman", s(&["-Syu", "--noconfirm"])),
-                PackageManager::Apt => {
-                    plan(true, "env", s(&["DEBIAN_FRONTEND=noninteractive", "/usr/bin/apt-get", "-q", "update"]))
-                }
+                PackageManager::Apt => plan(
+                    true,
+                    "env",
+                    s(&[
+                        "DEBIAN_FRONTEND=noninteractive",
+                        "/usr/bin/apt-get",
+                        "-q",
+                        APT_LOCK_WAIT.0,
+                        APT_LOCK_WAIT.1,
+                        "update",
+                    ]),
+                ),
                 PackageManager::Dnf => plan(true, "dnf", s(&["-y", "makecache"])),
                 PackageManager::Zypper => plan(true, "zypper", s(&["--non-interactive", "refresh"])),
                 PackageManager::Nix => return Err("on NixOS, changes go through the system configuration".into()),
@@ -320,11 +329,22 @@ impl Action {
                 }
                 let (program, mut args) = match pm {
                     PackageManager::Pacman => ("pacman", s(&["-S", "--needed", "--noconfirm"])),
-                    PackageManager::Apt => {
-                        ("env", s(&["DEBIAN_FRONTEND=noninteractive", "/usr/bin/apt-get", "-q", "-y", "install"]))
-                    }
+                    PackageManager::Apt => (
+                        "env",
+                        s(&[
+                            "DEBIAN_FRONTEND=noninteractive",
+                            "/usr/bin/apt-get",
+                            "-q",
+                            "-y",
+                            APT_LOCK_WAIT.0,
+                            APT_LOCK_WAIT.1,
+                            "install",
+                        ]),
+                    ),
                     PackageManager::Dnf => ("dnf", s(&["-y", "install"])),
-                    PackageManager::Zypper => ("zypper", s(&["--non-interactive", "install"])),
+                    PackageManager::Zypper => {
+                        ("env", s(&["ZYPP_LOCK_TIMEOUT=300", "/usr/bin/zypper", "--non-interactive", "install"]))
+                    }
                     PackageManager::Nix => {
                         return Err("on NixOS, programs are added to the system configuration".into());
                     }
@@ -564,6 +584,89 @@ fn show(action: &Action, p: &Prepared) {
     let _ = action;
 }
 
+/// apt waits (up to 5 minutes) for background updates to release their lock
+/// instead of failing at once — common right after a desktop boots.
+const APT_LOCK_WAIT: (&str, &str) = ("-o", "DPkg::Lock::Timeout=300");
+
+/// Keep only the most recent step logs.
+const MAX_LOGS: usize = 30;
+
+fn pacman_running() -> bool {
+    std::fs::read_dir("/proc")
+        .map(|it| {
+            it.flatten().any(|e| {
+                std::fs::read_to_string(e.path().join("comm"))
+                    .is_ok_and(|c| matches!(c.trim(), "pacman" | "yay" | "paru"))
+            })
+        })
+        .unwrap_or(false)
+}
+
+/// pacman refuses to start while another one runs. Wait for it, kindly.
+/// Returns false if the lock stays (e.g. left over from a crash).
+fn wait_for_pacman() -> bool {
+    let lock = std::path::Path::new("/var/lib/pacman/db.lck");
+    if !lock.exists() {
+        return true;
+    }
+    if !pacman_running() {
+        ui::warn(
+            "The software installer seems stuck: it left a lock behind (probably after an interrupted update). \
+             Restarting the computer usually fixes this.",
+        );
+        ui::details("stale lock: /var/lib/pacman/db.lck (remove it only if no pacman is running)");
+        return false;
+    }
+    ui::info("Your computer is already installing something. I'll wait until it's finished...");
+    let start = std::time::Instant::now();
+    ui::spinner("Waiting for the other installation", || {
+        !lock.exists() || start.elapsed() > std::time::Duration::from_secs(600)
+    });
+    !lock.exists()
+}
+
+/// Free space (bytes) on the filesystem holding `path`.
+fn free_bytes(path: &str) -> Option<u64> {
+    let out = crate::system::run_capture("df", &["--output=avail", "-B1", path])?;
+    out.lines().nth(1)?.trim().parse().ok()
+}
+
+/// Installing needs room: warn before starting rather than failing halfway.
+fn check_space(actions: &[&Action]) {
+    let installs_system =
+        actions.iter().any(|a| matches!(a, Action::InstallPackages { .. } | Action::RefreshPackageIndex(_)));
+    let installs_user = actions.iter().any(|a| matches!(a, Action::InstallFlatpaks { .. }));
+    let low = |path: &str, need: u64| free_bytes(path).filter(|f| *f < need);
+    let short = if installs_system { low("/", 1_500_000_000) } else { None }.or(if installs_user {
+        std::env::var("HOME").ok().and_then(|h| low(&h, 2_000_000_000))
+    } else {
+        None
+    });
+    if let Some(free) = short {
+        ui::warn(&format!(
+            "Your computer is almost full ({} free). Installing may not fit; deleting old files or emptying the \
+             trash first can help.",
+            ui::friendly_size(free)
+        ));
+    }
+}
+
+fn prune_logs(dir: &std::path::Path) {
+    let Ok(entries) = std::fs::read_dir(dir) else { return };
+    let mut logs: Vec<_> = entries
+        .flatten()
+        .filter(|e| e.file_name().to_string_lossy().starts_with("step-"))
+        .filter_map(|e| Some((e.metadata().ok()?.modified().ok()?, e.path())))
+        .collect();
+    if logs.len() <= MAX_LOGS {
+        return;
+    }
+    logs.sort();
+    for (_, p) in &logs[..logs.len() - MAX_LOGS] {
+        let _ = std::fs::remove_file(p);
+    }
+}
+
 fn log_dir() -> Option<PathBuf> {
     let base = std::env::var_os("XDG_STATE_HOME")
         .map(PathBuf::from)
@@ -571,18 +674,28 @@ fn log_dir() -> Option<PathBuf> {
         .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".local/state")))?;
     let dir = base.join("pc-setup-assistant/logs");
     std::fs::create_dir_all(&dir).ok()?;
+    prune_logs(&dir);
     Some(dir)
 }
 
 /// Runs a prepared command. Long, non-interactive steps run quietly behind a
 /// progress line with their output saved to a log (shown in expert mode).
 fn run(action: &Action, mut p: Prepared) -> Outcome {
+    if matches!(
+        action,
+        Action::InstallPackages { pm: PackageManager::Pacman, .. }
+            | Action::RefreshPackageIndex(PackageManager::Pacman)
+    ) && !wait_for_pacman()
+    {
+        return Outcome::Failed("the package database is locked".into());
+    }
     ui::marker("run", &action.describe());
     let quiet = !p.interactive && ui::level() != ui::Level::Expert;
     let mut log_path = None;
     if quiet {
+        // Nanoseconds: quick steps in a row must not overwrite each other's log.
         let stamp =
-            std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
+            std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
         if let Some(path) = log_dir().map(|d| d.join(format!("step-{stamp}.log")))
             && let Ok(mut out) = File::create(&path)
             && let Ok(err) = out.try_clone()
@@ -687,6 +800,7 @@ pub fn execute(action: &Action, dry_run: bool) -> Outcome {
     if p.elevate && !confirm_admin_password() {
         return Outcome::Failed("administrator password not accepted".into());
     }
+    check_space(&[action]);
     run(action, p)
 }
 
@@ -752,6 +866,9 @@ pub fn execute_batch(intro: &str, actions: &[Action], dry_run: bool) -> Vec<Outc
     if needs_root && !confirm_admin_password() {
         return actions.iter().map(|_| Outcome::Failed("administrator password not accepted".into())).collect();
     }
+    check_space(
+        &actions.iter().zip(&steps).filter(|(_, s)| !matches!(s, Step::Skip(_))).map(|(a, _)| a).collect::<Vec<_>>(),
+    );
     let mut outcomes = Vec::new();
     let mut stopped = false;
     for (a, s) in actions.iter().zip(steps) {
@@ -868,6 +985,26 @@ mod tests {
     #[test]
     fn flatpak_apps_have_friendly_names() {
         assert!(friendly_package("com.abisource.AbiWord").starts_with("AbiWord"));
+    }
+
+    #[test]
+    fn apt_waits_for_background_updates() {
+        let a = Action::InstallPackages { pm: PackageManager::Apt, packages: vec!["mpv".into()] };
+        assert!(a.plan().unwrap().args.windows(2).any(|w| w == ["-o", "DPkg::Lock::Timeout=300"]));
+    }
+
+    #[test]
+    fn old_logs_are_pruned() {
+        let dir = std::env::temp_dir().join(format!("pcsa-logs-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        for i in 0..(MAX_LOGS + 5) {
+            std::fs::write(dir.join(format!("step-{i:03}.log")), "x").unwrap();
+        }
+        std::fs::write(dir.join("keep.txt"), "x").unwrap();
+        prune_logs(&dir);
+        let left = std::fs::read_dir(&dir).unwrap().count();
+        assert_eq!(left, MAX_LOGS + 1);
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]
