@@ -116,6 +116,14 @@ Swap `debian` for `arch` or `fedora`. Personas that fit each machine:
 | debian | odette, claire |
 | arch | sam |
 | fedora | bernard, lea, mireille |
+| debian + `vm.sh windows-disk debian` | gerard (moving from Windows) |
+
+To test another build (a branch, a fix) in a clean VM, reset it and push your binary
+before each persona:
+
+```sh
+--before-each "$VM reset debian && $VM push debian ../../target/x86_64-unknown-linux-musl/release/pc-setup-assistant"
+```
 
 To test another build (a branch, a fix) in a clean VM, reset it and push your binary
 before each persona:
