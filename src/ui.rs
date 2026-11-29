@@ -510,16 +510,32 @@ pub fn human_bytes(bytes: u64) -> String {
 }
 
 /// "16 GB" style sizes for beginners (decimal, rounded).
+/// "Videos, Music and Downloads" (in the person's language).
+pub fn and_list(items: &[&str]) -> String {
+    match items {
+        [] => String::new(),
+        [one] => one.to_string(),
+        [rest @ .., last] => format!("{} {} {last}", rest.join(", "), t("and")),
+    }
+}
+
+/// A size people understand ("1.6 GB"), with a non-breaking space so the
+/// number and its unit never end up on different lines.
 pub fn friendly_size(bytes: u64) -> String {
     let fr = crate::i18n::current() == crate::i18n::Lang::Fr;
     let (tb, gb, mb) = if fr { ("To", "Go", "Mo") } else { ("TB", "GB", "MB") };
     let g = bytes as f64 / 1e9;
     if g >= 1000.0 {
-        format!("{:.0} {tb}", g / 1000.0)
+        format!("{:.0}\u{a0}{tb}", g / 1000.0)
+    } else if g >= 10.0 {
+        format!("{g:.0}\u{a0}{gb}")
     } else if g >= 1.0 {
-        format!("{g:.0} {gb}")
+        // One decimal under 10 GB ("1.6 GB", not "2 GB"), but "2 GB", not "2.0 GB".
+        let v = format!("{g:.1}");
+        let v = v.strip_suffix(".0").unwrap_or(&v);
+        format!("{}\u{a0}{gb}", if fr { v.replace('.', ",") } else { v.to_string() })
     } else {
-        format!("{:.0} {mb}", bytes as f64 / 1e6)
+        format!("{:.0}\u{a0}{mb}", bytes as f64 / 1e6)
     }
 }
 
@@ -574,7 +590,9 @@ mod tests {
         assert_eq!(human_bytes(512), "512 B");
         assert_eq!(human_bytes(1536), "1.5 KiB");
         assert_eq!(human_bytes(8 * 1024 * 1024 * 1024), "8.0 GiB");
-        assert_eq!(friendly_size(16_000_000_000), "16 GB");
-        assert_eq!(friendly_size(28_491_000_000_000), "28 TB");
+        assert_eq!(friendly_size(16_000_000_000), "16\u{a0}GB");
+        assert_eq!(friendly_size(1_572_864_000), "1.6\u{a0}GB");
+        assert_eq!(friendly_size(2_010_000_000), "2\u{a0}GB");
+        assert_eq!(friendly_size(28_491_000_000_000), "28\u{a0}TB");
     }
 }

@@ -9,6 +9,7 @@
 #   tools/vm/vm.sh push debian <binary>       # install another build (e.g. a branch's) into the VM
 #   tools/vm/vm.sh windows-disk debian [size] # add a second disk holding a fake Windows install
 #                                             # (default 40G; 28000M makes Windows "too full")
+#   tools/vm/vm.sh usb-disk debian [size]     # plug an empty USB disk (ext4, label CLE-USB) into the VM
 #   tools/vm/vm.sh ssh debian [command...]    # log in as the test user "alex"
 #   tools/vm/vm.sh stop debian
 #
@@ -41,6 +42,9 @@ boot() { # $1 = disk image
   local fw=() extra=()
   # Optional second disk with a fake Windows install (see windows-disk).
   [ -f "$D/windows.qcow2" ] && extra=(-drive "file=$D/windows.qcow2,if=virtio,format=qcow2")
+  # Optional USB disk (see usb-disk).
+  [ -f "$D/usb.qcow2" ] && extra+=(-device qemu-xhci,id=xhci -drive "if=none,id=usbdisk,file=$D/usb.qcow2,format=qcow2"
+    -device usb-storage,bus=xhci.0,drive=usbdisk,removable=on)
   if [ "$FW" = uefi ]; then
     [ -f "$D/vars.fd" ] || cp "$OVMF_VARS" "$D/vars.fd"
     fw=(-drive "if=pflash,format=raw,readonly=on,file=$OVMF_CODE" -drive "if=pflash,format=raw,file=$D/vars.fd")
@@ -127,17 +131,28 @@ windows-disk)
   "${SSH[@]}" "echo sunflower | sudo -S -p '' bash ./make-fake-windows.sh $d"
   echo "$d: fake Windows disk added (run snapshot to keep it as the clean state)"
   ;;
+usb-disk)
+  stop_vm
+  rm -f "$D/usb.qcow2" "$D/usb-clean.qcow2"
+  qemu-img create -q -f qcow2 "$D/usb.qcow2" "${1:-8G}"
+  [ -f "$D/disk.qcow2" ] || qemu-img create -q -f qcow2 -b "$D/clean.qcow2" -F qcow2 "$D/disk.qcow2"
+  boot "$D/disk.qcow2"; wait_ssh
+  scp "${SSH_OPTS[@]}" -P "$PORT" "$HERE/make-usb-disk.sh" alex@127.0.0.1:
+  "${SSH[@]}" "echo sunflower | sudo -S -p '' bash ./make-usb-disk.sh"
+  echo "$d: USB disk added (run snapshot to keep it as the clean state)"
+  ;;
 snapshot)
   "${SSH[@]}" 'sudo -k; sync' || true
   stop_vm
-  if [ -f "$D/windows.qcow2" ]; then
-    if [ -f "$D/windows-clean.qcow2" ]; then
-      qemu-img commit -q "$D/windows.qcow2" && rm -f "$D/windows.qcow2"
+  for x in windows usb; do
+    [ -f "$D/$x.qcow2" ] || continue
+    if [ -f "$D/$x-clean.qcow2" ]; then
+      qemu-img commit -q "$D/$x.qcow2" && rm -f "$D/$x.qcow2"
     else
-      mv "$D/windows.qcow2" "$D/windows-clean.qcow2"
+      mv "$D/$x.qcow2" "$D/$x-clean.qcow2"
     fi
-    qemu-img create -q -f qcow2 -b "$D/windows-clean.qcow2" -F qcow2 "$D/windows.qcow2"
-  fi
+    qemu-img create -q -f qcow2 -b "$D/$x-clean.qcow2" -F qcow2 "$D/$x.qcow2"
+  done
   if [ -f "$D/clean.qcow2" ]; then
     # Already snapshotted once: fold the changes into the clean image.
     qemu-img commit -q "$D/disk.qcow2" && rm -f "$D/disk.qcow2"
@@ -151,7 +166,9 @@ snapshot)
 reset)
   stop_vm
   qemu-img create -q -f qcow2 -b "$D/clean.qcow2" -F qcow2 "$D/disk.qcow2"
-  [ -f "$D/windows-clean.qcow2" ] && qemu-img create -q -f qcow2 -b "$D/windows-clean.qcow2" -F qcow2 "$D/windows.qcow2"
+  for x in windows usb; do
+    [ -f "$D/$x-clean.qcow2" ] && qemu-img create -q -f qcow2 -b "$D/$x-clean.qcow2" -F qcow2 "$D/$x.qcow2"
+  done
   [ -f "$D/clean-vars.fd" ] && cp "$D/clean-vars.fd" "$D/vars.fd"
   boot "$D/disk.qcow2"; wait_ssh
   # Wait for the simulated Wi-Fi to be up.

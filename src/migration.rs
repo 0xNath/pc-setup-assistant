@@ -564,7 +564,7 @@ pub fn bring_files(p: &SystemProfile, dry_run: bool, done: &mut Vec<String>) {
         ui::say(&crate::i18n::tf(
             "There isn't room in Linux for everything: {v1} won't fit ({v2}).",
             &[
-                ("v1", (later.iter().map(|f| f.0.as_str()).collect::<Vec<_>>().join(", ")).to_string().as_str()),
+                ("v1", ui::and_list(&later.iter().map(|f| f.0.as_str()).collect::<Vec<_>>()).as_str()),
                 ("v2", (ui::friendly_size(need)).to_string().as_str()),
             ],
         ));
@@ -618,8 +618,23 @@ pub fn bring_files(p: &SystemProfile, dry_run: bool, done: &mut Vec<String>) {
             &[("failed", (failed).to_string().as_str())],
         ));
     }
+    if !now.is_empty() {
+        ui::info(&crate::i18n::tf(
+            "In Linux, they're in a \"From Windows\" folder inside {folders}.",
+            &[("folders", &ui::and_list(&now.iter().map(|f| f.0.as_str()).collect::<Vec<_>>()))],
+        ));
+    }
+    if let Some(ext) = &external {
+        ui::info(&crate::i18n::tf(
+            "On {disk}, they're in the folder \"{folder}\".",
+            &[
+                ("disk", &ext.label),
+                ("folder", &crate::i18n::tf("From Windows ({v1})", &[("v1", (user.user).to_string().as_str())])),
+            ],
+        ));
+    }
     actions::close_windows();
-    offer_free_windows(&w, &pairs, dry_run, done);
+    offer_free_windows(&w, &pairs, external.as_ref().map(|e| e.label.as_str()), dry_run, done);
 }
 
 /// Pick an external disk with enough room, asking to plug one in if needed.
@@ -657,18 +672,26 @@ fn pick_external(need: u64) -> Option<ExternalDisk> {
 fn offer_free_windows(
     w: &WindowsPartition,
     pairs: &[(std::path::PathBuf, std::path::PathBuf)],
+    usb: Option<&str>,
     dry_run: bool,
     done: &mut Vec<String>,
 ) {
-    if pairs.is_empty()
-        || !ui::ask_yes_no(
-            "win-free",
-            "Your files are copied. If you're leaving Windows for good, shall I free their space on Windows (delete the originals there)?",
-            false,
-            "I'd first check that every copy is exactly identical, then delete only those originals. Windows itself keeps working. \
+    if pairs.is_empty() {
+        return;
+    }
+    if let Some(disk) = usb {
+        ui::info(&crate::i18n::tf(
+            "Good to know: if the originals go, the files on {disk} will be the only copy. Keep that USB disk safe.",
+            &[("disk", disk)],
+        ));
+    }
+    if !ui::ask_yes_no(
+        "win-free",
+        "Your files are copied. If you're leaving Windows for good, shall I free their space on Windows (delete the originals there)?",
+        false,
+        "I'd first check that every copy is exactly identical, then delete only those originals. Windows itself keeps working. \
              This lets Linux get more room later. If you still use Windows, say no.",
-        )
-    {
+    ) {
         return;
     }
     let open = [Action::MountWindows { device: w.device(), writable: true }];

@@ -67,7 +67,9 @@ pub fn assess(p: &SystemProfile) -> Assessment {
 
 /// Makes text pleasant to hear: no symbols, bars or URLs read out letter by letter.
 pub fn speakable(text: &str) -> String {
+    let fr = crate::i18n::current() == crate::i18n::Lang::Fr;
     let t = ui::strip_ansi(text)
+        .replace('\u{a0}', " ")
         .replace(['◆', '✔', '•', '▂', '▄', '▆', '█', '│', '“', '”', '(', ')', '[', ']'], " ")
         .replace("Y/n", "")
         .replace("y/N", "")
@@ -75,6 +77,7 @@ pub fn speakable(text: &str) -> String {
         .replace(" GB", " gigabytes")
         .replace(" MB", " megabytes")
         .replace("Wi-Fi", "WiFi");
+    let t = if fr { t.replace(" Go", " gigaoctets").replace(" Mo", " mégaoctets") } else { t };
     t.split_whitespace().filter(|w| !w.starts_with("http") && !w.starts_with('/')).collect::<Vec<_>>().join(" ")
 }
 
@@ -174,6 +177,10 @@ mod tests {
         assert_eq!(speakable("◆ Shall I go ahead? \x1b[2m[Y/n]\x1b[0m"), "Shall I go ahead?");
         assert_eq!(speakable("1) ▂▄▆█ Maison-Martin"), "1 Maison-Martin");
         assert!(!speakable("see /usr/bin/nmcli or https://x.org").contains('/'));
+        assert_eq!(
+            speakable(&format!("Linux gets {}.", crate::ui::friendly_size(21_000_000_000))),
+            "Linux gets 21 gigabytes."
+        );
     }
 
     #[test]

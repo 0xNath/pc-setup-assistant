@@ -111,6 +111,10 @@ pub struct Persona {
     /// Prompt ids where they first ask "what does that mean?".
     #[serde(default)]
     pub asks_help_on: Vec<String>,
+    /// Shell command run on the machine before the conversation (with
+    /// --check-prefix), e.g. to plug in a USB disk or fill the disk.
+    #[serde(default)]
+    pub setup: Option<String>,
     #[serde(default)]
     pub expect: Expect,
     #[serde(default)]

@@ -77,6 +77,8 @@ declares:
 - their passwords and Wi-Fi network, and what they want,
 - optional per-question answers: `[answers]` keyed by prompt ID, such as
   `wifi-help`, `mode`, `extras` or `software-plan`,
+- an optional `setup` command run on the tested machine first (for example,
+  `lucienne` plugs in the USB stick and fills the disk),
 - the expectations, and shell checks run on the tested machine.
 
 ## 4. Real runs in disposable VMs
@@ -118,6 +120,7 @@ Swap `debian` for `arch` or `fedora`. Personas that fit each machine:
 | fedora | bernard, lea, mireille |
 | debian + `vm.sh windows-disk debian` | gerard and gerard-fr (make room), monique (bring files), henri (leaving Windows for good) |
 | debian + `vm.sh windows-disk debian 28000M` | paulette (Windows too full: cleanup, then make room) |
+| debian + `vm.sh windows-disk debian` + `vm.sh usb-disk debian` | lucienne (Linux too small: the rest goes to a USB stick) |
 
 To test another build (a branch, a fix) in a clean VM, reset it and push your binary
 before each persona:

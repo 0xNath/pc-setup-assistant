@@ -1772,3 +1772,15 @@ fr: C'est moins que ce que j'aimerais, car Windows est assez rempli, mais c'est 
 
 en: Windows is too full to leave enough room for Linux: I could only free {v1}, and Linux needs at least {v2}. About {v3} more has to go from Windows first.
 fr: Windows est trop rempli pour laisser assez de place à Linux : je ne pourrais libérer que {v1}, et Linux a besoin d'au moins {v2}. Il faut d'abord retirer environ {v3} de plus de Windows.
+
+en: and
+fr: et
+
+en: In Linux, they're in a "From Windows" folder inside {folders}.
+fr: Dans Linux, ils sont dans un dossier « From Windows » à l'intérieur de {folders}.
+
+en: On {disk}, they're in the folder "{folder}".
+fr: Sur {disk}, ils sont dans le dossier « {folder} ».
+
+en: Good to know: if the originals go, the files on {disk} will be the only copy. Keep that USB disk safe.
+fr: Bon à savoir : si les originaux sont supprimés, les fichiers sur {disk} seront la seule copie. Gardez ce disque USB précieusement.
