@@ -1,0 +1,38 @@
+name = "Henri, 75"
+summary = "Is leaving Windows for good: wants his files in Linux and their space freed on Windows (only after each copy is checked). Needs the fake Windows disk."
+level = 1
+style = "polite"
+admin_password = "sunflower"
+
+[answers]
+mode = "pick:Windows"
+win-mode = "pick:2"
+win-copy = "yes"
+win-free = "yes"
+win-external = "no"
+
+[expect]
+plain_language = true
+voice_offered = false
+max_reasks = 3
+max_minutes = 20
+
+[[check]]
+name = "His 160 photos are in Linux"
+cmd = "test $(find ~/Pictures/'From Windows' -type f | wc -l) -eq 160"
+
+[[check]]
+name = "His 30 letters are in Linux"
+cmd = "test $(find ~/Documents/'From Windows' -type f | wc -l) -eq 30"
+
+[[check]]
+name = "The wedding video came over too"
+cmd = "test $(stat -c %s ~/Videos/'From Windows'/'Mariage de Julie.mp4') -eq 1572864000"
+
+[[check]]
+name = "No half-copied file left behind"
+cmd = "! find ~ -name '*.pcsa-part' | grep -q ."
+
+[[check]]
+name = "Only Windows' own temporary file is left in his Windows folders"
+cmd = "echo sunflower | sudo -S -p '' sh -c 'mount --mkdir -t ntfs3 -o ro /dev/vdb3 /run/chk && find /run/chk/Users/Odette -type f | wc -l > /tmp/n; umount /run/chk' && test $(cat /tmp/n) -eq 1"

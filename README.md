@@ -36,7 +36,12 @@ and never changes anything without asking first.
   It refuses BitLocker-encrypted, hibernated or "Fast Startup" Windows (with
   the fix explained), never runs on battery only, rehearses the change, saves
   the partition table, then re-checks Windows. If Windows is too full, it shows
-  the old and big files that could go.
+  the old and big files that could go. It can also **bring the Windows files
+  into Linux**: Documents, Pictures, Music, Videos, Desktop and Downloads are
+  copied (never overwriting, resumable) into "From Windows" folders, most
+  precious first when room is short, with the rest offered to a USB disk. Someone
+  leaving Windows for good can then free that space on Windows. Only originals
+  whose copy is byte-for-byte identical (SHA-256) are deleted.
 
 **Useful extras for a computer that already works**
 - A password manager (KeePassXC, or Bitwarden to sync with a phone)

@@ -27,6 +27,7 @@ mod nixos;
 mod platform;
 mod qubes;
 mod system;
+mod transfer;
 mod ui;
 mod voice;
 mod wifi;
