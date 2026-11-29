@@ -102,6 +102,8 @@ impl Disk {
 #[derive(Debug, Clone, Default)]
 pub struct SystemProfile {
     pub distro_name: String,
+    /// Short name without version ("Ubuntu", "Debian GNU/Linux"), for beginners.
+    pub distro_short: String,
     pub distro_id: String,
     pub id_like: String,
     pub kernel: String,
@@ -148,6 +150,7 @@ impl SystemProfile {
 
         SystemProfile {
             distro_name: os_release_field(&os, "PRETTY_NAME").unwrap_or_else(|| "Linux".into()),
+            distro_short: os_release_field(&os, "NAME").unwrap_or_else(|| "Linux".into()),
             distro_id: os_release_field(&os, "ID").unwrap_or_default(),
             id_like: os_release_field(&os, "ID_LIKE").unwrap_or_default(),
             kernel: std::fs::read_to_string("/proc/sys/kernel/osrelease")
@@ -180,7 +183,7 @@ impl SystemProfile {
     /// One friendly line for people new to computers.
     pub fn friendly_summary(&self) -> String {
         let storage: u64 = self.disks.iter().filter(|d| !d.removable).map(|d| d.size).sum();
-        let name = self.distro_name.split(['(', '"']).next().unwrap_or("Linux").trim();
+        let name = if self.distro_short.is_empty() { "Linux" } else { self.distro_short.trim() };
         format!(
             "Your computer runs {name}, with {} of memory and {} of storage.",
             crate::ui::friendly_size(self.ram_mb * 1024 * 1024),

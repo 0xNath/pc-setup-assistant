@@ -181,7 +181,7 @@ fn friendly_package(name: &str) -> String {
         }
         "snapper" => Some("automatic save points of your system"),
         "snap-pac" => Some("save points before every update"),
-        "timeshift" => Some("automatic save points of your system (Timeshift)"),
+        "timeshift" => Some("automatic save points of your system"),
         "linux-lts" => Some("a spare, extra-stable version of the system's core"),
         "gparted" => Some("GParted, a visual disk editor"),
         "espeak-ng" => Some("a voice, so I can talk out loud"),
@@ -514,12 +514,22 @@ struct Prepared {
 
 fn prepare(action: &Action) -> Result<Prepared, String> {
     let plan = action.plan()?;
-    let program =
-        find_binary(plan.program).ok_or_else(|| format!("'{}' is not installed on this system", plan.program))?;
+    let program = find_binary(plan.program).ok_or_else(|| {
+        if ui::beginner() {
+            "a tool it needs is missing on this computer".to_string()
+        } else {
+            format!("'{}' is not installed on this system", plan.program)
+        }
+    })?;
     let mut argv: Vec<String> = Vec::new();
     let elevate = plan.needs_root && !crate::system::is_root();
     let mut cmd = if elevate {
-        let el = elevator().ok_or("this needs administrator rights, but sudo/doas/pkexec were not found")?;
+        let el = elevator().ok_or(if ui::beginner() {
+            "it needs the computer's administrator permission, which I can't ask for here (the person who set \
+             up this computer can help)"
+        } else {
+            "this needs administrator rights, but sudo/doas/pkexec were not found"
+        })?;
         argv.push(el.display().to_string());
         let mut c = Command::new(&el);
         if el.ends_with("sudo") {

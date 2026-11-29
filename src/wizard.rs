@@ -662,10 +662,13 @@ fn network_permission() -> Option<String> {
 /// Returns true when the computer is online at the end.
 fn wifi_step(ctx: &mut Ctx) -> bool {
     if !ctx.profile.has_nmcli {
-        ui::say(
+        ui::say(if ctx.beginner() {
+            "I can't manage the Wi-Fi on this computer: a tool it needs is missing. \
+             A network cable plugged into your internet box works in the meantime."
+        } else {
             "I manage Wi-Fi through NetworkManager, which doesn't seem to be installed here.\n\
-             Most desktop distributions include it; you can also connect with an Ethernet cable for now.",
-        );
+             Most desktop distributions include it; you can also connect with an Ethernet cable for now."
+        });
         return false;
     }
     let online = wifi::connectivity() == Connectivity::Full;
