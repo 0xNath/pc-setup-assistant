@@ -314,15 +314,17 @@ fn progress_printer() -> impl FnMut(&str, u64, u64) {
         let pct = done * 100 / total.max(1);
         if pct != last_pct {
             last_pct = pct;
+            // Beginners don't need model names or MiB.
+            let (what, size) = if ui::beginner() {
+                (String::new(), format!("{} of {}", ui::friendly_size(done), ui::friendly_size(total)))
+            } else {
+                (format!(" {what}"), format!("{} of {}", ui::human_bytes(done), ui::human_bytes(total)))
+            };
             if tty {
-                print!(
-                    "\r  Downloading {what}: {pct:>3}% ({} of {})   ",
-                    ui::human_bytes(done),
-                    ui::human_bytes(total)
-                );
+                print!("\r  Downloading{what}: {pct:>3}% ({size})   ");
                 let _ = std::io::stdout().flush();
             } else if pct % 25 == 0 {
-                println!("  Downloading {what}: {pct}%");
+                println!("  Downloading{what}: {pct}%");
             }
         }
     }
@@ -774,45 +776,30 @@ fn wifi_step(ctx: &mut Ctx) -> bool {
             "This network is open: people nearby could see what you do on it. Prefer websites starting with https.",
         );
     }
-    let action = Action::WifiConnect { ssid: net.ssid.clone() };
-    loop {
-        if !net.is_open() {
-            ui::explain_password(&format!(
-                "Next, you'll be asked for the Wi-Fi password of \"{}\". It's often written on a sticker on your \
-                 internet box. I never see or keep it: it goes straight to your computer's network settings.",
-                ui::sanitize(&net.ssid)
-            ));
-        }
-        ui::info(&ui::dim("Connecting can take up to 30 seconds."));
-        match ctx.run_outcome(&action) {
-            Outcome::Done => {
-                ui::info("Checking the internet connection...");
-                let ok = wifi::wait_for_internet(10);
-                if ok {
-                    ui::success("You're online!");
-                } else {
-                    ui::warn(
-                        "You're connected to the network, but the internet isn't reachable yet. \
-                         Some networks (cafés, hotels) show a login page first: open your web browser to see it.",
-                    );
-                }
-                return ok;
-            }
-            Outcome::Failed(_) if !net.is_open() => {
-                ui::say(
-                    "That didn't connect. The most common reason is a small typo in the password, so let's check it.",
+    let security = actions::WifiSecurity::from_nmcli(&net.security);
+    if security == actions::WifiSecurity::Enterprise {
+        ui::say(
+            "This network needs a username and special certificates (it's a work or school network). \
+             The people who run it can help you connect.",
+        );
+        return online;
+    }
+    ui::info(&ui::dim("Connecting can take up to 30 seconds."));
+    match ctx.run_outcome(&Action::WifiConnect { ssid: net.ssid.clone(), security }) {
+        Outcome::Done => {
+            ui::info("Checking the internet connection...");
+            let ok = wifi::wait_for_internet(10);
+            if ok {
+                ui::success("You're online!");
+            } else {
+                ui::warn(
+                    "You're connected to the network, but the internet isn't reachable yet. \
+                     Some networks (cafés, hotels) show a login page first: open your web browser to see it.",
                 );
-                if !ui::ask_yes_no(
-                    "wifi-retry",
-                    "Would you like to try again?",
-                    true,
-                    "I'll ask for the password once more. Take your time, capital letters matter.",
-                ) {
-                    return online;
-                }
             }
-            _ => return online,
+            ok
         }
+        _ => online,
     }
 }
 
