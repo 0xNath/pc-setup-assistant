@@ -86,6 +86,72 @@ struct Ctx {
     index_refreshed: bool,
 }
 
+/// Technical words a small model keeps using with beginners, and the words
+/// the assistant itself uses for them.
+const PLAIN_WORDS: &[(&str, &str)] = &[
+    ("kernel", "system core"),
+    ("kernels", "system cores"),
+    ("snapshot", "save point"),
+    ("snapshots", "save points"),
+    ("snapper", "the save-point tool"),
+    ("timeshift", "the save-point tool"),
+    ("repository", "app source"),
+    ("repositories", "app sources"),
+    ("package", "program"),
+    ("packages", "programs"),
+    ("partition", "part of the disk"),
+    ("partitions", "parts of the disk"),
+    ("swap", "overflow memory"),
+    ("zram", "memory compression"),
+    ("earlyoom", "the freeze guard"),
+    ("sudo", "the administrator password"),
+    ("terminal", "command window"),
+    ("filesystem", "disk format"),
+    ("distribution", "system"),
+    ("distro", "system"),
+    ("ram", "memory"),
+    ("cpu", "processor"),
+];
+
+/// Rewrites [`PLAIN_WORDS`] in a stream of characters, word by word.
+#[derive(Default)]
+struct PlainWords {
+    word: String,
+}
+
+impl PlainWords {
+    fn feed(&mut self, ch: char, out: &mut dyn FnMut(&str)) {
+        if ch.is_alphanumeric() || ch == '-' && !self.word.is_empty() {
+            self.word.push(ch);
+        } else {
+            self.flush(out);
+            out(&ch.to_string());
+        }
+    }
+
+    fn flush(&mut self, out: &mut dyn FnMut(&str)) {
+        if self.word.is_empty() {
+            return;
+        }
+        let lower = self.word.to_lowercase();
+        match PLAIN_WORDS.iter().find(|(w, _)| *w == lower) {
+            // "Kernel" → "System core", but "RAM" (an acronym) → "memory".
+            Some((_, plain))
+                if self.word.chars().next().is_some_and(char::is_uppercase)
+                    && !(self.word.len() > 1 && self.word.chars().all(|c| !c.is_lowercase())) =>
+            {
+                let mut c = plain.chars();
+                let cap: String =
+                    c.next().map(|f| f.to_uppercase().collect::<String>() + c.as_str()).unwrap_or_default();
+                out(&cap);
+            }
+            Some((_, plain)) => out(plain),
+            None => out(&self.word),
+        }
+        self.word.clear();
+    }
+}
+
 /// Always added after AI answers on risky topics: a small model must never be
 /// the only voice on something that can destroy data.
 fn safety_note(topic: &str, reply: &str) -> Option<&'static str> {
@@ -152,25 +218,39 @@ impl Ctx {
         print!("{} ", ui::cyan("◆"));
         let _ = std::io::stdout().flush();
         let mut col = 2usize;
-        let result = engine.chat(&self.history, |tok| {
-            for ch in tok.chars() {
-                if ch == '\n' || (ch == ' ' && col > 74) {
+        let plain = ui::beginner();
+        let mut words = PlainWords::default();
+        let mut shown = String::new();
+        let emit = |text: &str, col: &mut usize, shown: &mut String| {
+            shown.push_str(text);
+            for ch in text.chars() {
+                if ch == '\n' || (ch == ' ' && *col > 74) {
                     print!("\n  ");
-                    col = 2;
+                    *col = 2;
                 } else {
                     print!("{ch}");
-                    col += 1;
+                    *col += 1;
+                }
+            }
+        };
+        let result = engine.chat(&self.history, |tok| {
+            for ch in tok.chars() {
+                if plain {
+                    words.feed(ch, &mut |t| emit(t, &mut col, &mut shown));
+                } else {
+                    emit(&ch.to_string(), &mut col, &mut shown);
                 }
             }
             let _ = std::io::stdout().flush();
         });
+        words.flush(&mut |t| emit(t, &mut col, &mut shown));
         println!();
         ui::marker("ai-end", topic);
         match result {
             Ok(reply) => {
                 if ui::voice_on() {
-                    // Printed already; speak it without printing twice.
-                    ui::speak_only(&reply);
+                    // Printed already; speak what was shown, without printing twice.
+                    ui::speak_only(&shown);
                 }
                 if let Some(note) = safety_note(topic, &reply) {
                     ui::warn(note);
@@ -1250,6 +1330,20 @@ fn software_step(ctx: &mut Ctx) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn beginners_get_plain_words_from_the_ai() {
+        let mut out = String::new();
+        let mut w = PlainWords::default();
+        for ch in "Keep a long-term-support kernel. Snapper takes snapshots; check your RAM.".chars() {
+            w.feed(ch, &mut |t| out.push_str(t));
+        }
+        w.flush(&mut |t| out.push_str(t));
+        assert_eq!(
+            out,
+            "Keep a long-term-support system core. The save-point tool takes save points; check your memory."
+        );
+    }
 
     #[test]
     fn partitioning_answers_always_carry_a_warning() {
