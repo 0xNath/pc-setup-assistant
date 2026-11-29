@@ -46,6 +46,13 @@ const HELP: &[&str] = &[
     "can you explain",
     "tell me more",
     "je ne comprends pas",
+    "je comprends pas",
+    "qu'est ce que ça veut dire",
+    "ça veut dire quoi",
+    "comment ça",
+    "c'est à dire",
+    "expliquez",
+    "quoi",
     "c'est quoi",
     "qu'est ce que c'est",
     "explique",
@@ -66,6 +73,13 @@ const DONT_KNOW: &[&str] = &[
     "what do you recommend",
     "your choice",
     "je ne sais pas",
+    "je sais pas",
+    "à vous de voir",
+    "vous décidez",
+    "choisissez pour moi",
+    "choisis pour moi",
+    "pas sûr",
+    "pas sûre",
     "je sais pas",
     "aucune idée",
     "comme tu veux",
@@ -93,6 +107,9 @@ const NO: &[&str] = &[
     "rather not",
     "non",
     "non merci",
+    "pas aujourd'hui",
+    "plus tard",
+    "jamais",
     "pas maintenant",
     "nein",
 ];
@@ -122,6 +139,10 @@ const YES: &[&str] = &[
     "oui",
     "ouais",
     "d'accord",
+    "volontiers",
+    "avec plaisir",
+    "allez y",
+    "oui merci",
     "bien sûr",
     "vas y",
     "allez",
@@ -365,6 +386,11 @@ mod tests {
             assert_eq!(yes_no(d), Reply::DontKnow, "{d}");
         }
         assert_eq!(yes_no(""), Reply::Default);
+        assert_eq!(yes_no("Oui, avec plaisir"), Reply::Yes);
+        assert_eq!(yes_no("Non merci, pas aujourd'hui"), Reply::No);
+        assert_eq!(yes_no("Qu'est-ce que ça veut dire ?"), Reply::Help);
+        assert_eq!(yes_no("Je ne sais pas, à vous de voir"), Reply::DontKnow);
+        assert_eq!(choice("le deuxième", &["a", "b"]), Choice::Picked(1));
         assert_eq!(yes_no("banana"), Reply::Unclear);
     }
 

@@ -23,9 +23,10 @@ impl TemplateDistro {
     pub fn install_command(self, packages: &[String]) -> String {
         match self {
             TemplateDistro::Fedora => format!("dnf -y install {}", packages.join(" ")),
-            TemplateDistro::Debian => {
-                format!("env DEBIAN_FRONTEND=noninteractive apt-get -y install {}", packages.join(" "))
-            }
+            TemplateDistro::Debian => crate::i18n::tf(
+                "env DEBIAN_FRONTEND=noninteractive apt-get -y install {v1}",
+                &[("v1", (packages.join(" ")).to_string().as_str())],
+            ),
         }
     }
 

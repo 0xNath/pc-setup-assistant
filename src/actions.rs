@@ -60,12 +60,15 @@ impl WebApp {
             WebApp::WhatsApp => "internet-chat",
             WebApp::JitsiMeet => "camera-web",
         };
-        format!(
-            "[Desktop Entry]\nType=Application\nName={}\nComment=Opens {} in your web browser\n\
-             Exec=xdg-open {}\nIcon={icon}\nCategories=Network;\n# Created by pc-setup-assistant\n",
-            self.name(),
-            self.url(),
-            self.url()
+        crate::i18n::tf(
+            "[Desktop Entry]\nType=Application\nName={v1}\nComment=Opens {v2} in your web browser\n\
+             Exec=xdg-open {v3}\nIcon={icon}\nCategories=Network;\n# Created by pc-setup-assistant\n",
+            &[
+                ("v1", (self.name()).to_string().as_str()),
+                ("v2", (self.url()).to_string().as_str()),
+                ("v3", (self.url()).to_string().as_str()),
+                ("icon", (icon).to_string().as_str()),
+            ],
         )
     }
 }
@@ -193,8 +196,10 @@ fn friendly_package(name: &str) -> String {
         _ => None,
     };
     known
-        .map(str::to_string)
-        .or_else(|| crate::catalog::label_for_package(name).map(|(l, d)| format!("{l} ({})", d.to_lowercase())))
+        .map(crate::i18n::t)
+        .or_else(|| {
+            crate::catalog::label_for_package(name).map(|(l, d)| format!("{l} ({})", crate::i18n::t(d).to_lowercase()))
+        })
         .unwrap_or_else(|| name.to_string())
 }
 
@@ -217,26 +222,52 @@ impl Action {
             }
             Self::RefreshPackageIndex(_) => "Refresh the list of available software".into(),
             Self::InstallPackages { packages, .. } => format!("Install: {}", packages.join(", ")),
-            Self::EnableService(u) => format!("Enable and start the system service {u}"),
-            Self::RestartService(u) => format!("Restart the system service {u}"),
-            Self::WriteSystemFile { file, .. } => format!("Write the configuration file {}", file.path()),
+            Self::EnableService(u) => {
+                crate::i18n::tf("Enable and start the system service {u}", &[("u", (u).to_string().as_str())])
+            }
+            Self::RestartService(u) => {
+                crate::i18n::tf("Restart the system service {u}", &[("u", (u).to_string().as_str())])
+            }
+            Self::WriteSystemFile { file, .. } => {
+                crate::i18n::tf("Write the configuration file {v1}", &[("v1", (file.path()).to_string().as_str())])
+            }
             Self::WifiRadioOn => "Turn on the Wi-Fi radio".into(),
             Self::CreateSnapperRootConfig => "Create Snapper's configuration for the system (/)".into(),
-            Self::WifiConnect { ssid } => format!("Connect to the Wi-Fi network \"{}\"", ui::sanitize(ssid)),
+            Self::WifiConnect { ssid } => {
+                crate::i18n::tf("Connect to the Wi-Fi network \"{ssid}\"", &[("ssid", ui::sanitize(ssid).as_str())])
+            }
             Self::AddFlathub => "Add the Flathub app store (for this user)".into(),
-            Self::InstallFlatpaks { apps } => format!("Install from Flathub (for this user): {}", apps.join(", ")),
-            Self::CreateWebShortcut(w) => format!("Create a menu shortcut \"{}\" ({})", w.name(), w.url()),
-            Self::SetTextScale { percent, .. } => format!("Set the text size to {percent}%"),
-            Self::FirewalldAllow(s) => format!("Allow \"{s}\" through the firewall (firewalld)"),
+            Self::InstallFlatpaks { apps } => crate::i18n::tf(
+                "Install from Flathub (for this user): {v1}",
+                &[("v1", (apps.join(", ")).to_string().as_str())],
+            ),
+            Self::CreateWebShortcut(w) => crate::i18n::tf(
+                "Create a menu shortcut \"{v1}\" ({v2})",
+                &[("v1", (w.name()).to_string().as_str()), ("v2", (w.url()).to_string().as_str())],
+            ),
+            Self::SetTextScale { percent, .. } => {
+                crate::i18n::tf("Set the text size to {percent}%", &[("percent", (percent).to_string().as_str())])
+            }
+            Self::FirewalldAllow(s) => {
+                crate::i18n::tf("Allow \"{s}\" through the firewall (firewalld)", &[("s", (s).to_string().as_str())])
+            }
             Self::FirewalldReload => "Reload the firewall (firewalld)".into(),
-            Self::UfwAllow(r) => format!("Allow {r} through the firewall (ufw)"),
+            Self::UfwAllow(r) => {
+                crate::i18n::tf("Allow {r} through the firewall (ufw)", &[("r", (r).to_string().as_str())])
+            }
             Self::NixosRebuild => "Apply the NixOS configuration (nixos-rebuild switch)".into(),
-            Self::QubesInstall { template, packages, .. } => {
-                format!("Install in template {template}: {}", packages.join(", "))
-            }
-            Self::QubesCreate { name, template, label } => {
-                format!("Create the qube \"{name}\" ({label}, based on {template})")
-            }
+            Self::QubesInstall { template, packages, .. } => crate::i18n::tf(
+                "Install in template {template}: {packages}",
+                &[("template", template.as_str()), ("packages", packages.join(", ").as_str())],
+            ),
+            Self::QubesCreate { name, template, label } => crate::i18n::tf(
+                "Create the qube \"{name}\" ({label}, based on {template})",
+                &[
+                    ("name", (name).to_string().as_str()),
+                    ("label", (label).to_string().as_str()),
+                    ("template", (template).to_string().as_str()),
+                ],
+            ),
             Self::QubesUpdateDom0 => "Update dom0 (qubes-dom0-update)".into(),
             Self::QubesUpdateTemplates => "Update the templates (qubes-vm-update)".into(),
         }
@@ -247,9 +278,10 @@ impl Action {
         match self {
             Self::RefreshPackageIndex(PackageManager::Pacman) => "Bring your computer up to date".into(),
             Self::RefreshPackageIndex(_) => "Get the latest list of programs".into(),
-            Self::InstallPackages { packages, .. } => {
-                format!("Install {}", packages.iter().map(|p| friendly_package(p)).collect::<Vec<_>>().join(", "))
-            }
+            Self::InstallPackages { packages, .. } => crate::i18n::tf(
+                "Install {v1}",
+                &[("v1", packages.iter().map(|p| friendly_package(p)).collect::<Vec<_>>().join(", ").as_str())],
+            ),
             Self::EnableService(u) | Self::RestartService(u) => match u.as_str() {
                 "earlyoom.service" => "Switch on the freeze guard".into(),
                 "fstrim.timer" => "Keep your disk fast with a weekly tidy-up".into(),
@@ -268,29 +300,49 @@ impl Action {
             Self::FirewalldReload => "Apply the firewall change".into(),
             Self::WifiRadioOn => "Turn on the Wi-Fi".into(),
             Self::CreateSnapperRootConfig => "Prepare the save points".into(),
-            Self::WifiConnect { ssid } => format!("Connect to the Wi-Fi network \"{}\"", ui::sanitize(ssid)),
-            Self::AddFlathub => "Connect to the free app store Flathub".into(),
-            Self::InstallFlatpaks { apps } => {
-                format!("Install {}", apps.iter().map(|a| friendly_package(a)).collect::<Vec<_>>().join(", "))
+            Self::WifiConnect { ssid } => {
+                crate::i18n::tf("Connect to the Wi-Fi network \"{ssid}\"", &[("ssid", ui::sanitize(ssid).as_str())])
             }
-            Self::CreateWebShortcut(w) => format!("Put \"{}\" in your menu of programs", w.name()),
-            Self::SetTextScale { percent, .. } => format!("Make the writing on screen bigger ({percent}%)"),
+            Self::AddFlathub => "Connect to the free app store Flathub".into(),
+            Self::InstallFlatpaks { apps } => crate::i18n::tf(
+                "Install {v1}",
+                &[("v1", apps.iter().map(|a| friendly_package(a)).collect::<Vec<_>>().join(", ").as_str())],
+            ),
+            Self::CreateWebShortcut(w) => {
+                crate::i18n::tf("Put \"{v1}\" in your menu of programs", &[("v1", (w.name()).to_string().as_str())])
+            }
+            Self::SetTextScale { percent, .. } => crate::i18n::tf(
+                "Make the writing on screen bigger ({percent}%)",
+                &[("percent", (percent).to_string().as_str())],
+            ),
             Self::FirewalldAllow(_) | Self::UfwAllow(_) => {
                 "Let your phone and computer find each other on your Wi-Fi".into()
             }
             Self::NixosRebuild => "Apply the changes to your computer".into(),
-            Self::QubesInstall { template, packages, .. } => format!(
-                "Install {} for the qubes based on {template}",
-                packages.iter().map(|p| friendly_package(p)).collect::<Vec<_>>().join(", ")
+            Self::QubesInstall { template, packages, .. } => crate::i18n::tf(
+                "Install {v1} for the qubes based on {template}",
+                &[
+                    (
+                        "v1",
+                        (packages.iter().map(|p| friendly_package(p)).collect::<Vec<_>>().join(", "))
+                            .to_string()
+                            .as_str(),
+                    ),
+                    ("template", (template).to_string().as_str()),
+                ],
             ),
-            Self::QubesCreate { name, .. } => format!("Create a separate safe box called \"{name}\""),
+            Self::QubesCreate { name, .. } => crate::i18n::tf(
+                "Create a separate safe box called \"{name}\"",
+                &[("name", (name).to_string().as_str())],
+            ),
             Self::QubesUpdateDom0 => "Update Qubes itself".into(),
             Self::QubesUpdateTemplates => "Update the programs in all your templates".into(),
         }
     }
 
+    /// Translated where it's made, so it reads right everywhere it's shown.
     pub fn describe_for_user(&self) -> String {
-        if ui::beginner() { self.describe_simple() } else { self.describe() }
+        crate::i18n::t(&if ui::beginner() { self.describe_simple() } else { self.describe() })
     }
 
     fn plan(&self) -> Result<Plan, String> {
@@ -312,7 +364,10 @@ impl Action {
                     return Err("nothing to install".into());
                 }
                 if let Some(bad) = packages.iter().find(|p| !valid_package_name(p)) {
-                    return Err(format!("refusing suspicious package name '{}'", ui::sanitize(bad)));
+                    return Err(crate::i18n::tf(
+                        "refusing suspicious package name '{v1}'",
+                        &[("v1", (ui::sanitize(bad)).to_string().as_str())],
+                    ));
                 }
                 let (program, mut args) = match pm {
                     PackageManager::Pacman => ("pacman", s(&["-S", "--needed", "--noconfirm"])),
@@ -330,7 +385,10 @@ impl Action {
             }
             Self::EnableService(unit) | Self::RestartService(unit) => {
                 if !valid_unit_name(unit) {
-                    return Err(format!("refusing suspicious unit name '{}'", ui::sanitize(unit)));
+                    return Err(crate::i18n::tf(
+                        "refusing suspicious unit name '{v1}'",
+                        &[("v1", (ui::sanitize(unit)).to_string().as_str())],
+                    ));
                 }
                 let verb: &[&str] =
                     if matches!(self, Self::EnableService(_)) { &["enable", "--now"] } else { &["restart"] };
@@ -372,7 +430,10 @@ impl Action {
                     return Err("nothing to install".into());
                 }
                 if let Some(bad) = apps.iter().find(|a| !valid_flatpak_id(a)) {
-                    return Err(format!("refusing suspicious app id '{}'", ui::sanitize(bad)));
+                    return Err(crate::i18n::tf(
+                        "refusing suspicious app id '{v1}'",
+                        &[("v1", (ui::sanitize(bad)).to_string().as_str())],
+                    ));
                 }
                 let mut args = s(&["install", "--user", "--noninteractive", "-y", "flathub"]);
                 args.extend(apps.iter().cloned());
@@ -477,7 +538,7 @@ fn confirm_admin_password() -> bool {
     }
     ui::explain_password("Your computer will now ask for your password: the one you use to log in.");
     let ok = Command::new(&sudo)
-        .args(["-v", "-p", "  Your password (for administrator rights): "])
+        .args(["-v", "-p", &crate::i18n::t("  Your password (for administrator rights): ")])
         .status()
         .is_ok_and(|s| s.success());
     if !ok {
@@ -518,7 +579,7 @@ fn prepare(action: &Action) -> Result<Prepared, String> {
         if ui::beginner() {
             "a tool it needs is missing on this computer".to_string()
         } else {
-            format!("'{}' is not installed on this system", plan.program)
+            crate::i18n::tf("'{v1}' is not installed on this system", &[("v1", (plan.program).to_string().as_str())])
         }
     })?;
     let mut argv: Vec<String> = Vec::new();
@@ -610,7 +671,7 @@ fn run(action: &Action, mut p: Prepared) -> Outcome {
     let mut child = match child {
         Ok(c) => c,
         Err(e) => {
-            ui::warn(&format!("I couldn't start that step: {e}"));
+            ui::warn(&crate::i18n::tf("I couldn't start that step: {e}", &[("e", (e).to_string().as_str())]));
             return Outcome::Failed(e.to_string());
         }
     };
@@ -639,12 +700,15 @@ fn run(action: &Action, mut p: Prepared) -> Outcome {
                         ui::info(&ui::dim(&ui::sanitize(line)));
                     }
                 }
-                ui::info(&ui::dim(&format!("(The full report is saved in {})", path.display())));
+                ui::info(&ui::dim(&crate::i18n::tf(
+                    "(The full report is saved in {v1})",
+                    &[("v1", (path.display()).to_string().as_str())],
+                )));
             }
-            Outcome::Failed(format!("the command ended with {st}"))
+            Outcome::Failed(crate::i18n::tf("the command ended with {st}", &[("st", (st).to_string().as_str())]))
         }
         Err(e) => {
-            ui::warn(&format!("I couldn't run that step: {e}"));
+            ui::warn(&crate::i18n::tf("I couldn't run that step: {e}", &[("e", (e).to_string().as_str())]));
             Outcome::Failed(e.to_string())
         }
     }
@@ -660,12 +724,15 @@ pub fn execute(action: &Action, dry_run: bool) -> Outcome {
     let p = match prepare(action) {
         Ok(p) => p,
         Err(e) => {
-            ui::warn(&format!("I can't do this step: {e}."));
+            ui::warn(&crate::i18n::tf("I can't do this step: {e}.", &[("e", (e).to_string().as_str())]));
             return Outcome::Failed(e);
         }
     };
     println!();
-    ui::say(&format!("Here is what I'd like to do: {}.", ui::bold(&action.describe_for_user())));
+    ui::say(&crate::i18n::tf(
+        "Here is what I'd like to do: {action}.",
+        &[("action", ui::bold(&action.describe_for_user()).as_str())],
+    ));
     show(action, &p);
     if dry_run {
         ui::info(&ui::yellow("(dry run: nothing was executed)"));
@@ -693,7 +760,10 @@ pub fn execute_batch(intro: &str, actions: &[Action], dry_run: bool) -> Vec<Outc
     for a in actions {
         match prepare(a) {
             Ok(p) => prepared.push((a, p)),
-            Err(e) => ui::warn(&format!("I'll skip one step ({}): {e}.", a.describe_for_user())),
+            Err(e) => ui::warn(&crate::i18n::tf(
+                "I'll skip one step ({v1}): {e}.",
+                &[("v1", (a.describe_for_user()).to_string().as_str()), ("e", (e).to_string().as_str())],
+            )),
         }
     }
     if prepared.is_empty() {

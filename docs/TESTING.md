@@ -73,6 +73,7 @@ declares:
 
 - who the person is, and their comfort level,
 - how they talk: `polite`, `terse`, `confused`, `refuser` or `expert`,
+- their language (`lang = "fr"` for French; `odette-fr` is an example),
 - their passwords and Wi-Fi network, and what they want,
 - optional per-question answers: `[answers]` keyed by prompt ID, such as
   `wifi-help`, `mode`, `extras` or `software-plan`,

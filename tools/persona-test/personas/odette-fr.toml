@@ -1,0 +1,29 @@
+name = "Odette, 78 (en français)"
+summary = "La même grand-mère, en français : elle n'a jamais utilisé d'ordinateur, veut voir ses petits-enfants en appel vidéo et regarder leurs photos."
+lang = "fr"
+level = 1
+style = "polite"
+admin_password = "sunflower"
+wifi = "Maison-Martin"
+wifi_passwords = ["bonjour12", "bonjour123"]
+interests = "Je voudrais voir mes petits-enfants en appel vidéo et regarder les photos qu'ils m'envoient"
+asks_help_on = ["snap-setup"]
+
+[expect]
+plain_language = true
+voice_offered = false
+max_reasks = 4
+max_words_between_prompts = 150
+must_say = ["Merci de votre confiance"]
+
+[[check]]
+name = "Elle est connectée à son Wi-Fi"
+cmd = "nmcli -t -f NAME connection show --active | grep -qx Maison-Martin"
+
+[[check]]
+name = "Elle a un navigateur pour les appels vidéo"
+cmd = "command -v firefox || command -v firefox-esr || command -v falkon"
+
+[[check]]
+name = "Elle a une visionneuse de photos"
+cmd = "command -v ristretto"

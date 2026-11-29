@@ -52,6 +52,9 @@ pub struct Expect {
     pub must_say: Vec<String>,
 }
 
+fn english() -> String {
+    "en".into()
+}
 fn yes() -> bool {
     true
 }
@@ -82,6 +85,9 @@ pub struct Persona {
     /// Answer to "how comfortable are you with computers?" (1, 2 or 3).
     pub level: u8,
     pub style: Style,
+    /// Language the person speaks ("en" or "fr"); sets the session's locale.
+    #[serde(default = "english")]
+    pub lang: String,
     /// Accepts the voice conversation when offered, and then answers out loud.
     #[serde(default)]
     pub speaks: bool,
@@ -204,6 +210,25 @@ impl Persona {
     /// How this person actually types (or says) it. `n` varies the wording.
     pub fn render(&self, intent: &Intent, n: usize, voice: bool) -> String {
         let pick = |v: &[&str]| v[n % v.len()].to_string();
+        if self.lang == "fr" {
+            return match intent {
+                Intent::Text(t) => t.clone(),
+                Intent::Default if voice => "Je ne sais pas".into(),
+                Intent::Default => String::new(),
+                Intent::Yes => pick(&["Oui, volontiers", "Oh oui, avec plaisir", "D'accord, allez-y", "Oui"]),
+                Intent::No => pick(&["Non merci", "Pas aujourd'hui, merci"]),
+                Intent::Pick(p) if p.parse::<usize>().is_ok() => format!("Le numéro {p}, s'il vous plaît"),
+                Intent::Pick(p) if p.starts_with("none") => "Aucun, merci".into(),
+                Intent::Pick(p) => format!("Celui qui s'appelle {p}"),
+                Intent::DontKnow => {
+                    pick(&["Je ne sais pas, choisissez pour moi", "Je ne suis pas sûre, à vous de voir"])
+                }
+                Intent::Help => {
+                    pick(&["Qu'est-ce que ça veut dire ?", "Je ne comprends pas, vous pouvez m'expliquer ?"])
+                }
+                Intent::Unclear => pick(&["hum", "Je ne suis pas très douée avec les ordinateurs", "oh là là"]),
+            };
+        }
         let numword = |s: &str| -> String {
             const W: [&str; 10] = ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
             s.parse::<usize>()

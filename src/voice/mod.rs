@@ -141,7 +141,10 @@ impl ui::VoiceIo for Voice {
             match audio::record_answer() {
                 Ok(s) => s,
                 Err(e) => {
-                    ui::warn(&format!("I couldn't use the microphone: {e}."));
+                    ui::warn(&crate::i18n::tf(
+                        "I couldn't use the microphone: {e}.",
+                        &[("e", (e).to_string().as_str())],
+                    ));
                     None
                 }
             }

@@ -92,8 +92,12 @@ pub fn clean(raw: &str) -> String {
 const PROMPT_KINDS: [&str; 4] = ["yesno", "choice", "select", "text"];
 
 fn external_prompt(tail: &str) -> Option<&'static str> {
+    // French typography puts a non-breaking space before ":".
+    let tail = tail.replace('\u{a0}', " ");
     let t = tail.trim_end();
-    if t.ends_with("Your password (for administrator rights):") || t.contains("[sudo] password for") && t.ends_with(':')
+    if t.ends_with("Your password (for administrator rights):")
+        || t.ends_with("Votre mot de passe (pour les droits d'administrateur) :")
+        || t.contains("[sudo] password for") && t.ends_with(':')
     {
         return Some("admin");
     }
@@ -308,5 +312,6 @@ mod tests {
         assert_eq!(external_prompt("blah\n  Your password (for administrator rights): "), Some("admin"));
         assert_eq!(external_prompt("Password (802-11-wireless-security.psk): "), Some("wifi"));
         assert_eq!(external_prompt("hello"), None);
+        assert_eq!(external_prompt("  Votre mot de passe (pour les droits d'administrateur)\u{a0}: "), Some("admin"));
     }
 }
