@@ -227,11 +227,11 @@ fn friendly_package(name: &str) -> String {
         _ => None,
     };
     known
-        .map(str::to_string)
+        .map(crate::i18n::t)
         .or_else(|| {
             crate::catalog::label_for_package(name)
                 .or_else(|| crate::catalog::label_for_flatpak(name))
-                .map(|(l, d)| format!("{l} ({})", d.to_lowercase()))
+                .map(|(l, d)| format!("{l} ({})", crate::i18n::t(d).to_lowercase()))
         })
         .unwrap_or_else(|| name.to_string())
 }
@@ -851,7 +851,7 @@ fn run(action: &Action, mut p: Prepared) -> Outcome {
 
     match status {
         Ok(st) if st.success() => {
-            ui::success(&format!("Done: {}.", lower_first(&action.describe_for_user())));
+            ui::success(&crate::i18n::tf("Done: {what}.", &[("what", &lower_first(&action.describe_for_user()))]));
             Outcome::Done
         }
         Ok(st) => {

@@ -1439,3 +1439,6 @@ fr: Je n'ai pas pu préparer la connexion à ce réseau.
 
 en: This network needs a username and special certificates (it's a work or school network). The people who run it can help you connect.
 fr: Ce réseau demande un nom d'utilisateur et des certificats particuliers (c'est un réseau de travail ou d'école). Les personnes qui le gèrent pourront vous aider à vous connecter.
+
+en: Done: {what}.
+fr: C'est fait : {what}.
