@@ -6,6 +6,7 @@ admin_password = "sunflower"
 
 [answers]
 mode = "pick:Windows"
+win-mode = "pick:1"
 win-look = "yes"
 win-backup = "yes"
 win-power = "yes"
@@ -19,8 +20,8 @@ max_words_between_prompts = 170
 max_minutes = 20
 
 [[check]]
-name = "Windows got smaller (about half of the 24 GB disk)"
-cmd = "test $(lsblk -bno SIZE /dev/vdb3) -lt 13000000000"
+name = "Windows got smaller (about half of the 40 GB disk)"
+cmd = "test $(lsblk -bno SIZE /dev/vdb3) -lt 22000000000"
 
 [[check]]
 name = "Windows is still healthy"
@@ -32,5 +33,5 @@ name = "All 220 of Odette's files are still there"
 cmd = "echo sunflower | sudo -S -p '' sh -c 'mount --mkdir -t ntfs3 -o ro /dev/vdb3 /run/chk && find /run/chk/Users/Odette -type f | wc -l > /tmp/n; umount /run/chk' && test $(cat /tmp/n) -eq 220"
 
 [[check]]
-name = "About 12 GB are free for Linux"
-cmd = "test $(echo sunflower | sudo -S -p '' sfdisk -F /dev/vdb | head -1 | awk -F', ' '{print $2}' | cut -d' ' -f1) -gt 11000000000"
+name = "About 20 GB are free for Linux"
+cmd = "test $(echo sunflower | sudo -S -p '' sfdisk -F /dev/vdb | head -1 | awk -F', ' '{print $2}' | cut -d' ' -f1) -gt 21000000000"

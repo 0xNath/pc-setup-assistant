@@ -211,16 +211,30 @@ pub fn make_room(p: &SystemProfile, dry_run: bool, done: &mut Vec<String>) {
     let mut w = w;
     for round in 0..3 {
         let Some(min) = check(&w, false) else { return };
-        if round == 0
+        let is_too_full =
+            matches!(windows::plan_room(&w, min, windows::unallocated_after(&w)), RoomPlan::TooFull { .. });
+        // Look inside the first time (to show the person their files), and
+        // again after a cleanup that wasn't enough (to offer what's left).
+        if (round == 0 || is_too_full)
             && let Some(look) = look_inside(&w, dry_run, done)
         {
-            for u in &look.users {
-                ui::say(&format!("{}'s files on Windows ({} in all):", u.user, ui::friendly_size(u.total())));
-                for (f, size) in &u.folders {
-                    ui::bullet(&format!("{f}: {}", ui::friendly_size(*size)));
+            if round == 0 {
+                for u in &look.users {
+                    ui::say(&format!("{}'s files on Windows ({} in all):", u.user, ui::friendly_size(u.total())));
+                    for (f, size) in &u.folders {
+                        ui::bullet(&format!("{f}: {}", ui::friendly_size(*size)));
+                    }
                 }
             }
-            if let RoomPlan::TooFull { .. } = windows::plan_room(&w, min, windows::unallocated_after(&w)) {
+            if is_too_full {
+                if round == 0 {
+                    ui::say(&format!(
+                        "Windows is quite full: Linux needs at least {}, so some room has to be freed first.",
+                        ui::friendly_size(windows::LINUX_MIN)
+                    ));
+                } else {
+                    ui::say("That helped, but it's not quite enough room yet.");
+                }
                 if cleanup(&w, &look, dry_run, done) {
                     continue;
                 }
@@ -241,15 +255,15 @@ pub fn make_room(p: &SystemProfile, dry_run: bool, done: &mut Vec<String>) {
                 too_full(&w, min);
                 return;
             }
-            RoomPlan::Shrink { new_size, free, half } => {
+            RoomPlan::Shrink { new_size, free, ideal } => {
                 ui::say(&format!(
                     "My plan: Windows goes from {} to {}, and Linux gets {}.",
                     ui::friendly_size(w.size),
                     ui::friendly_size(new_size),
                     ui::friendly_size(free)
                 ));
-                if !half {
-                    ui::info("That's less than half the disk, because Windows is quite full.");
+                if !ideal {
+                    ui::info("That's less than I'd like, because Windows is quite full, but it's enough to start.");
                 }
                 if shrink(&w, new_size, dry_run, done) {
                     // Refresh sizes from the kernel and confirm the result.
@@ -286,11 +300,13 @@ pub fn make_room(p: &SystemProfile, dry_run: bool, done: &mut Vec<String>) {
 }
 
 fn too_full(w: &WindowsPartition, min: u64) {
-    let can_free = w.size.saturating_sub(min + windows::margin(min));
+    let can_free = w.size.saturating_sub(min + windows::margin(min)) + windows::unallocated_after(w);
     ui::say(&format!(
-        "Windows is too full to leave enough room for Linux: I could only free {}, and Linux needs at least {}.",
+        "Windows is too full to leave enough room for Linux: I could only free {}, and Linux needs at least {}. \
+         About {} more has to go from Windows first.",
         ui::friendly_size(can_free),
-        ui::friendly_size(windows::LINUX_MIN)
+        ui::friendly_size(windows::LINUX_MIN),
+        ui::friendly_size(windows::LINUX_MIN.saturating_sub(can_free))
     ));
     ui::bullet("Move big files (videos, photos) to a USB disk, then delete them from Windows.");
     ui::bullet("In Windows, run \"Disk Cleanup\" and empty the Recycle Bin.");

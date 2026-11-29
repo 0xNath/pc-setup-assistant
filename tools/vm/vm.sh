@@ -7,7 +7,8 @@
 #   tools/vm/vm.sh snapshot debian            # remember this clean state
 #   tools/vm/vm.sh reset debian               # go back to it (before each persona)
 #   tools/vm/vm.sh push debian <binary>       # install another build (e.g. a branch's) into the VM
-#   tools/vm/vm.sh windows-disk debian        # add a second disk holding a fake Windows install
+#   tools/vm/vm.sh windows-disk debian [size] # add a second disk holding a fake Windows install
+#                                             # (default 40G; 28000M makes Windows "too full")
 #   tools/vm/vm.sh ssh debian [command...]    # log in as the test user "alex"
 #   tools/vm/vm.sh stop debian
 #
@@ -119,7 +120,8 @@ provision)
 windows-disk)
   stop_vm
   rm -f "$D/windows.qcow2" "$D/windows-clean.qcow2"
-  qemu-img create -q -f qcow2 "$D/windows.qcow2" 24G
+  qemu-img create -q -f qcow2 "$D/windows.qcow2" "${1:-40G}"
+  [ -f "$D/disk.qcow2" ] || qemu-img create -q -f qcow2 -b "$D/clean.qcow2" -F qcow2 "$D/disk.qcow2"
   boot "$D/disk.qcow2"; wait_ssh
   scp "${SSH_OPTS[@]}" -P "$PORT" "$HERE/make-fake-windows.sh" alex@127.0.0.1:
   "${SSH[@]}" "echo sunflower | sudo -S -p '' bash ./make-fake-windows.sh $d"
@@ -129,7 +131,11 @@ snapshot)
   "${SSH[@]}" 'sudo -k; sync' || true
   stop_vm
   if [ -f "$D/windows.qcow2" ]; then
-    mv "$D/windows.qcow2" "$D/windows-clean.qcow2"
+    if [ -f "$D/windows-clean.qcow2" ]; then
+      qemu-img commit -q "$D/windows.qcow2" && rm -f "$D/windows.qcow2"
+    else
+      mv "$D/windows.qcow2" "$D/windows-clean.qcow2"
+    fi
     qemu-img create -q -f qcow2 -b "$D/windows-clean.qcow2" -F qcow2 "$D/windows.qcow2"
   fi
   if [ -f "$D/clean.qcow2" ]; then

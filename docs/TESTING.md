@@ -116,6 +116,7 @@ Swap `debian` for `arch` or `fedora`. Personas that fit each machine:
 | arch | sam |
 | fedora | bernard, lea, mireille |
 | debian + `vm.sh windows-disk debian` | gerard (make room), monique (bring files), henri (leaving Windows for good) |
+| debian + `vm.sh windows-disk debian 28000M` | paulette (Windows too full: cleanup, then make room) |
 
 To test another build (a branch, a fix) in a clean VM, reset it and push your binary
 before each persona:
