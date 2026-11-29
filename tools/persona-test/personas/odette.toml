@@ -1,0 +1,36 @@
+name = "Odette, 78"
+summary = "Grandmother who has never used a computer. Got an old laptop from her grandson and wants to see her grandchildren on video and look at their photos."
+level = 1
+style = "polite"
+admin_password = "sunflower"
+wifi = "Maison-Martin"
+# She mistypes the Wi-Fi password the first time.
+wifi_passwords = ["bonjour12", "bonjour123"]
+interests = "I'd like to see my grandchildren on video calls and look at the photos they send me"
+asks_help_on = ["snap-setup"]
+
+[questions]
+"your computer" = "How can I make the writing bigger on the screen?"
+
+[expect]
+plain_language = true
+voice_offered = false
+max_reasks = 4
+max_words_between_prompts = 140
+must_say = ["Thank you"]
+
+[[check]]
+name = "She is connected to her home Wi-Fi"
+cmd = "nmcli -t -f NAME connection show --active | grep -qx Maison-Martin"
+
+[[check]]
+name = "She has a web browser for video calls"
+cmd = "command -v firefox || command -v firefox-esr || command -v falkon"
+
+[[check]]
+name = "Nothing heavy was installed on her old laptop"
+cmd = "! command -v libreoffice && ! command -v gimp && ! command -v inkscape"
+
+[[check]]
+name = "Her computer is protected against freezing"
+cmd = "systemctl is-enabled earlyoom || systemctl is-active systemd-oomd"

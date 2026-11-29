@@ -1,0 +1,15 @@
+name = "Jean, 71"
+summary = "Retired, poor eyesight, has a powerful family computer. Prefers to talk rather than type: the assistant should offer voice and understand him."
+level = 1
+style = "polite"
+speaks = true
+admin_password = "sunflower"
+interests = "I want to see my grandchildren on video and listen to music"
+
+[questions]
+"your computer" = "What is the best way to keep my photos safe?"
+
+[expect]
+voice_offered = true
+plain_language = true
+max_reasks = 4

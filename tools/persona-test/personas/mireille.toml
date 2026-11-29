@@ -1,0 +1,25 @@
+name = "Mireille, 63"
+summary = "Her computer already works. She wants the handy extras: a password manager, WhatsApp, email and bigger text."
+level = 2
+style = "polite"
+admin_password = "sunflower"
+
+[answers]
+mode = "pick:2"
+extras = "text:a password manager, whatsapp and email please"
+
+[expect]
+voice_offered = false
+max_reasks = 2
+
+[[check]]
+name = "A password manager is installed"
+cmd = "command -v keepassxc || flatpak info --user org.keepassxc.KeePassXC"
+
+[[check]]
+name = "WhatsApp is in her menu"
+cmd = "test -f ~/.local/share/applications/pcsa-whatsapp.desktop"
+
+[[check]]
+name = "An email program is installed"
+cmd = "command -v thunderbird || flatpak info --user org.mozilla.Thunderbird"

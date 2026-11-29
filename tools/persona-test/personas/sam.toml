@@ -1,0 +1,25 @@
+name = "Sam, 15"
+summary = "First computer ever. Types fast and sloppy (typos, one-word answers). Wants music, YouTube and homework."
+level = 1
+style = "terse"
+admin_password = "sunflower"
+wifi = "Maison-Martin"
+wifi_passwords = ["bonjour123"]
+interests = "music youtube and homework for school"
+
+[expect]
+plain_language = true
+voice_offered = false
+max_reasks = 3
+
+[[check]]
+name = "Sam is online through the home Wi-Fi"
+cmd = "nmcli -t -f NAME connection show --active | grep -qx Maison-Martin"
+
+[[check]]
+name = "Sam can browse YouTube"
+cmd = "command -v firefox || command -v firefox-esr || command -v falkon"
+
+[[check]]
+name = "Sam can do homework (a writing program)"
+cmd = "command -v abiword || command -v gnumeric || command -v libreoffice || command -v zathura"

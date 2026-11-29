@@ -1,0 +1,56 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo fmt --all --check
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - run: cargo test --workspace --locked
+
+  smoke:
+    # Drives the assistant as several personas, in dry-run mode, without the AI.
+    runs-on: ubuntu-latest
+    needs: check
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo build --release --workspace --locked
+      - name: Persona tests (dry run)
+        working-directory: tools/persona-test
+        run: >
+          ../../target/release/persona-test --only bernard,mireille,sam --skip-machine-checks
+          --launch "env {env} ../../target/release/pc-setup-assistant --dry-run --no-llm"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: persona-report
+          path: tools/persona-test/persona-report
+
+  static-build:
+    runs-on: ubuntu-latest
+    needs: check
+    steps:
+      - uses: actions/checkout@v4
+      - run: tools/build-static.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pc-setup-assistant-x86_64-linux-static
+          path: target/x86_64-unknown-linux-musl/release/pc-setup-assistant

@@ -1,0 +1,19 @@
+name = "Claire, 54"
+summary = "Easily confused. Her first reaction to every question is something unclear (\"hmm\", \"oh dear\"). The assistant must stay patient and still get her online."
+level = 1
+style = "confused"
+admin_password = "sunflower"
+wifi = "Maison-Martin"
+wifi_passwords = ["bonjour123"]
+interests = "emails and the news"
+
+[expect]
+plain_language = true
+voice_offered = false
+# One unclear answer per question is her nature; what matters is that she isn't stuck.
+max_reasks = 40
+max_minutes = 40
+
+[[check]]
+name = "Claire got online"
+cmd = "nmcli -t -f NAME connection show --active | grep -qx Maison-Martin"
