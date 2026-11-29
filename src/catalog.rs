@@ -313,6 +313,11 @@ pub fn flatpak_for(label: &str) -> Option<&'static str> {
     FLATPAK.iter().find(|(l, _)| *l == label).map(|(_, id)| *id)
 }
 
+/// Catalog label and description for a Flathub app id.
+pub fn label_for_flatpak(id: &str) -> Option<(&'static str, &'static str)> {
+    CATALOG.iter().flat_map(|c| c.packages).find(|p| flatpak_for(p.label) == Some(id)).map(|p| (p.label, p.description))
+}
+
 pub fn find_package(label: &str) -> Option<&'static Package> {
     CATALOG.iter().flat_map(|c| c.packages).find(|p| p.label == label)
 }

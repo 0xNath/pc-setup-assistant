@@ -86,6 +86,72 @@ struct Ctx {
     index_refreshed: bool,
 }
 
+/// Technical words a small model keeps using with beginners, and the words
+/// the assistant itself uses for them.
+const PLAIN_WORDS: &[(&str, &str)] = &[
+    ("kernel", "system core"),
+    ("kernels", "system cores"),
+    ("snapshot", "save point"),
+    ("snapshots", "save points"),
+    ("snapper", "the save-point tool"),
+    ("timeshift", "the save-point tool"),
+    ("repository", "app source"),
+    ("repositories", "app sources"),
+    ("package", "program"),
+    ("packages", "programs"),
+    ("partition", "part of the disk"),
+    ("partitions", "parts of the disk"),
+    ("swap", "overflow memory"),
+    ("zram", "memory compression"),
+    ("earlyoom", "the freeze guard"),
+    ("sudo", "the administrator password"),
+    ("terminal", "command window"),
+    ("filesystem", "disk format"),
+    ("distribution", "system"),
+    ("distro", "system"),
+    ("ram", "memory"),
+    ("cpu", "processor"),
+];
+
+/// Rewrites [`PLAIN_WORDS`] in a stream of characters, word by word.
+#[derive(Default)]
+struct PlainWords {
+    word: String,
+}
+
+impl PlainWords {
+    fn feed(&mut self, ch: char, out: &mut dyn FnMut(&str)) {
+        if ch.is_alphanumeric() || ch == '-' && !self.word.is_empty() {
+            self.word.push(ch);
+        } else {
+            self.flush(out);
+            out(&ch.to_string());
+        }
+    }
+
+    fn flush(&mut self, out: &mut dyn FnMut(&str)) {
+        if self.word.is_empty() {
+            return;
+        }
+        let lower = self.word.to_lowercase();
+        match PLAIN_WORDS.iter().find(|(w, _)| *w == lower) {
+            // "Kernel" → "System core", but "RAM" (an acronym) → "memory".
+            Some((_, plain))
+                if self.word.chars().next().is_some_and(char::is_uppercase)
+                    && !(self.word.len() > 1 && self.word.chars().all(|c| !c.is_lowercase())) =>
+            {
+                let mut c = plain.chars();
+                let cap: String =
+                    c.next().map(|f| f.to_uppercase().collect::<String>() + c.as_str()).unwrap_or_default();
+                out(&cap);
+            }
+            Some((_, plain)) => out(plain),
+            None => out(&self.word),
+        }
+        self.word.clear();
+    }
+}
+
 const MAX_QUESTIONS_PER_TOPIC: usize = 3;
 
 /// Is this a real question, or a way of saying "no question" ("no thanks",
@@ -161,25 +227,39 @@ impl Ctx {
         print!("{} ", ui::cyan("◆"));
         let _ = std::io::stdout().flush();
         let mut col = 2usize;
-        let result = engine.chat(&self.history, |tok| {
-            for ch in tok.chars() {
-                if ch == '\n' || (ch == ' ' && col > 74) {
+        let plain = ui::beginner();
+        let mut words = PlainWords::default();
+        let mut shown = String::new();
+        let emit = |text: &str, col: &mut usize, shown: &mut String| {
+            shown.push_str(text);
+            for ch in text.chars() {
+                if ch == '\n' || (ch == ' ' && *col > 74) {
                     print!("\n  ");
-                    col = 2;
+                    *col = 2;
                 } else {
                     print!("{ch}");
-                    col += 1;
+                    *col += 1;
+                }
+            }
+        };
+        let result = engine.chat(&self.history, |tok| {
+            for ch in tok.chars() {
+                if plain {
+                    words.feed(ch, &mut |t| emit(t, &mut col, &mut shown));
+                } else {
+                    emit(&ch.to_string(), &mut col, &mut shown);
                 }
             }
             let _ = std::io::stdout().flush();
         });
+        words.flush(&mut |t| emit(t, &mut col, &mut shown));
         println!();
         ui::marker("ai-end", topic);
         match result {
             Ok(reply) => {
                 if ui::voice_on() {
-                    // Printed already; speak it without printing twice.
-                    ui::speak_only(&reply);
+                    // Printed already; speak what was shown, without printing twice.
+                    ui::speak_only(&shown);
                 }
                 if let Some(note) = safety_note(topic, &reply) {
                     ui::warn(note);
@@ -314,15 +394,17 @@ fn progress_printer() -> impl FnMut(&str, u64, u64) {
         let pct = done * 100 / total.max(1);
         if pct != last_pct {
             last_pct = pct;
+            // Beginners don't need model names or MiB.
+            let (what, size) = if ui::beginner() {
+                (String::new(), format!("{} of {}", ui::friendly_size(done), ui::friendly_size(total)))
+            } else {
+                (format!(" {what}"), format!("{} of {}", ui::human_bytes(done), ui::human_bytes(total)))
+            };
             if tty {
-                print!(
-                    "\r  Downloading {what}: {pct:>3}% ({} of {})   ",
-                    ui::human_bytes(done),
-                    ui::human_bytes(total)
-                );
+                print!("\r  Downloading{what}: {pct:>3}% ({size})   ");
                 let _ = std::io::stdout().flush();
             } else if pct % 25 == 0 {
-                println!("  Downloading {what}: {pct}%");
+                println!("  Downloading{what}: {pct}%");
             }
         }
     }
@@ -787,45 +869,30 @@ fn wifi_step(ctx: &mut Ctx) -> bool {
             "This network is open: people nearby could see what you do on it. Prefer websites starting with https.",
         );
     }
-    let action = Action::WifiConnect { ssid: net.ssid.clone() };
-    loop {
-        if !net.is_open() {
-            ui::explain_password(&format!(
-                "Next, you'll be asked for the Wi-Fi password of \"{}\". It's often written on a sticker on your \
-                 internet box. I never see or keep it: it goes straight to your computer's network settings.",
-                ui::sanitize(&net.ssid)
-            ));
-        }
-        ui::info(&ui::dim("Connecting can take up to 30 seconds."));
-        match ctx.run_outcome(&action) {
-            Outcome::Done => {
-                ui::info("Checking the internet connection...");
-                let ok = wifi::wait_for_internet(10);
-                if ok {
-                    ui::success("You're online!");
-                } else {
-                    ui::warn(
-                        "You're connected to the network, but the internet isn't reachable yet. \
-                         Some networks (cafés, hotels) show a login page first: open your web browser to see it.",
-                    );
-                }
-                return ok;
-            }
-            Outcome::Failed(_) if !net.is_open() => {
-                ui::say(
-                    "That didn't connect. The most common reason is a small typo in the password, so let's check it.",
+    let security = actions::WifiSecurity::from_nmcli(&net.security);
+    if security == actions::WifiSecurity::Enterprise {
+        ui::say(
+            "This network needs a username and special certificates (it's a work or school network). \
+             The people who run it can help you connect.",
+        );
+        return online;
+    }
+    ui::info(&ui::dim("Connecting can take up to 30 seconds."));
+    match ctx.run_outcome(&Action::WifiConnect { ssid: net.ssid.clone(), security }) {
+        Outcome::Done => {
+            ui::info("Checking the internet connection...");
+            let ok = wifi::wait_for_internet(10);
+            if ok {
+                ui::success("You're online!");
+            } else {
+                ui::warn(
+                    "You're connected to the network, but the internet isn't reachable yet. \
+                     Some networks (cafés, hotels) show a login page first: open your web browser to see it.",
                 );
-                if !ui::ask_yes_no(
-                    "wifi-retry",
-                    "Would you like to try again?",
-                    true,
-                    "I'll ask for the password once more. Take your time, capital letters matter.",
-                ) {
-                    return online;
-                }
             }
-            _ => return online,
+            ok
         }
+        _ => online,
     }
 }
 
@@ -1077,6 +1144,9 @@ fn named_needs(label: &str) -> &'static [&'static str] {
         "AbiWord" | "LibreOffice" => &["letter", "write", "writing", "document", "homework"],
         "Gnumeric" => &["spreadsheet", "budget", "accounts", "excel"],
         "Zathura (PDF)" => &["pdf"],
+        "Geany" => &["code", "coding", "programming", "program", "python", "developer", "script"],
+        "Python 3" => &["python"],
+        "Git" => &["code", "coding", "programming", "developer", "git"],
         _ => &[],
     }
 }
@@ -1276,6 +1346,20 @@ mod tests {
     use super::*;
 
     #[test]
+    fn beginners_get_plain_words_from_the_ai() {
+        let mut out = String::new();
+        let mut w = PlainWords::default();
+        for ch in "Keep a long-term-support kernel. Snapper takes snapshots; check your RAM.".chars() {
+            w.feed(ch, &mut |t| out.push_str(t));
+        }
+        w.flush(&mut |t| out.push_str(t));
+        assert_eq!(
+            out,
+            "Keep a long-term-support system core. The save-point tool takes save points; check your memory."
+        );
+    }
+
+    #[test]
     fn saying_no_ends_the_questions() {
         for no in ["", "no thanks", "I don't know", "Je ne sais pas", "non merci", "nothing"] {
             assert!(!is_a_question(no), "{no}");
@@ -1298,6 +1382,16 @@ mod tests {
         let rec = recommend(&offers, true, "browse the web");
         assert_eq!(rec.len(), 1);
         assert_eq!(offers[rec[0]].0.label, "Firefox");
+    }
+
+    #[test]
+    fn programmers_get_an_editor() {
+        let cat = catalog::category("dev").unwrap();
+        let offers: Vec<_> =
+            cat.packages.iter().filter_map(|p| Some((p, p.name_for(PackageManager::Dnf)?, "dev"))).collect();
+        let labels: Vec<&str> =
+            recommend(&offers, false, "programming in python, music").iter().map(|&i| offers[i].0.label).collect();
+        assert!(labels.contains(&"Geany") && labels.contains(&"Python 3"), "{labels:?}");
     }
 
     #[test]

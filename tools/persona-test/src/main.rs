@@ -251,6 +251,7 @@ fn main() -> ExitCode {
         report.push_str("```\n\n</details>\n\n");
         let screen: String = tr.screen.lines().map(checks::strip_tokens).collect::<Vec<_>>().join("\n");
         let _ = std::fs::write(a.out.join("transcripts").join(format!("{key}.txt")), screen);
+        let _ = std::fs::write(a.out.join("transcripts").join(format!("{key}.raw")), &tr.raw);
         report.push_str(&format!("Transcript: `transcripts/{key}.txt`\n\n"));
     }
 
