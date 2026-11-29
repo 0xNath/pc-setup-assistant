@@ -36,7 +36,7 @@ jobs:
       - name: Persona tests (dry run)
         working-directory: tools/persona-test
         run: >
-          ../../target/release/persona-test --only bernard,mireille,sam --skip-machine-checks
+          ../../target/release/persona-test --only bernard,mireille,sam,odette-fr --skip-machine-checks
           --launch "env {env} ../../target/release/pc-setup-assistant --dry-run --no-llm"
       - uses: actions/upload-artifact@v4
         if: always()
