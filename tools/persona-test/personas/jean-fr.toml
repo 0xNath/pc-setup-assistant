@@ -1,0 +1,13 @@
+name = "Jean, 71 (en français)"
+summary = "Retraité, mauvaise vue, ordinateur familial puissant. Il préfère parler plutôt qu'écrire : l'assistant doit proposer la voix et le comprendre en français."
+lang = "fr"
+level = 1
+style = "polite"
+speaks = true
+admin_password = "sunflower"
+interests = "Je voudrais voir mes petits-enfants en appel vidéo et écouter de la musique"
+
+[expect]
+voice_offered = true
+plain_language = true
+max_reasks = 6

@@ -695,10 +695,6 @@ fn start_server(url: &str, model: &str) -> Ai {
 // ---------------------------------------------------------------- voice
 
 fn offer_voice(ctx: &mut Ctx) {
-    // Speech recognition (Whisper base.en) understands English only, for now.
-    if crate::i18n::current() != crate::i18n::Lang::En {
-        return;
-    }
     let voice::Assessment::Possible { .. } = voice::assess(&ctx.profile) else { return };
     ui::marker("voice-offer", "");
     if !ui::ask_yes_no(
@@ -736,10 +732,10 @@ fn enable_voice(ctx: &mut Ctx) {
     if needs_model && !ctx.cfg.dry_run {
         ui::say(&crate::i18n::tf(
             "To understand your voice, I need a speech-recognition file ({v1}, one time only, it stays on this computer).",
-            &[("v1", (ui::friendly_size(models::missing_size(&models::WHISPER_FILES))).to_string().as_str())],
+            &[("v1", (ui::friendly_size(models::missing_size(models::whisper_for_language().0))).to_string().as_str())],
         ));
         let mut progress = progress_printer();
-        let r = models::download_files(&models::WHISPER_FILES, "speech recognition", &mut progress);
+        let r = models::download_files(models::whisper_for_language().0, "speech recognition", &mut progress);
         finish_progress(r.is_ok());
         if let Err(e) = r {
             ui::warn(&crate::i18n::tf(
@@ -749,10 +745,11 @@ fn enable_voice(ctx: &mut Ctx) {
             return;
         }
     }
-    let Some(files) = models::locate_files(&models::WHISPER_FILES) else { return };
+    let (spec, language) = models::whisper_for_language();
+    let Some(files) = models::locate_files(spec) else { return };
     let mut stt = None;
     ui::spinner("Getting my ears ready", || {
-        stt = Some(voice::stt::SpeechToText::load(&files));
+        stt = Some(voice::stt::SpeechToText::load(&files, language));
         true
     });
     match stt {

@@ -61,7 +61,7 @@ pub fn assess(p: &SystemProfile) -> Assessment {
     }
     Assessment::Possible {
         needs_speech_synth: find_binary("espeak-ng").is_none() && test_mic_dir().is_none(),
-        needs_model: crate::ai::models::locate_files(&crate::ai::models::WHISPER_FILES).is_none(),
+        needs_model: crate::ai::models::locate_files(crate::ai::models::whisper_for_language().0).is_none(),
     }
 }
 
@@ -76,6 +76,13 @@ pub fn speakable(text: &str) -> String {
         .replace(" MB", " megabytes")
         .replace("Wi-Fi", "WiFi");
     t.split_whitespace().filter(|w| !w.starts_with("http") && !w.starts_with('/')).collect::<Vec<_>>().join(" ")
+}
+
+fn espeak_voice() -> &'static str {
+    match crate::i18n::current() {
+        crate::i18n::Lang::En => "en-us",
+        crate::i18n::Lang::Fr => "fr-fr",
+    }
 }
 
 pub struct Voice {
@@ -109,7 +116,7 @@ impl ui::VoiceIo for Voice {
         }
         let Some(espeak) = find_binary("espeak-ng") else { return };
         let child = Command::new(espeak)
-            .args(["-v", "en-us", "-s", &self.speed_wpm.to_string(), "-g", "3", "--stdin"])
+            .args(["-v", espeak_voice(), "-s", &self.speed_wpm.to_string(), "-g", "3", "--stdin"])
             .stdin(Stdio::piped())
             .stdout(Stdio::null())
             .stderr(Stdio::null())
