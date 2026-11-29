@@ -30,8 +30,18 @@ and never changes anything without asking first.
   and SSD care.
 - **Programs:** you say what you want to do ("video calls with my grandchildren,
   look at photos") and it suggests light, suitable programs.
-- **Disk partitioning plan,** for experienced users. This is advice only: the
-  assistant never writes to a disk.
+- **Disk partitioning plan,** for experienced users. This is advice only.
+- **Moving from Windows:** makes Windows smaller (to half the disk when it
+  fits) so Linux can be installed next to it, with every safety check first.
+  It refuses BitLocker-encrypted, hibernated or "Fast Startup" Windows (with
+  the fix explained), never runs on battery only, rehearses the change, saves
+  the partition table, then re-checks Windows. If Windows is too full, it shows
+  the old and big files that could go. It can also **bring the Windows files
+  into Linux**: Documents, Pictures, Music, Videos, Desktop and Downloads are
+  copied (never overwriting, resumable) into "From Windows" folders, most
+  precious first when room is short, with the rest offered to a USB disk. Someone
+  leaving Windows for good can then free that space on Windows. Only originals
+  whose copy is byte-for-byte identical (SHA-256) are deleted.
 
 **Useful extras for a computer that already works**
 - A password manager (KeePassXC, or Bitwarden to sync with a phone)
@@ -113,7 +123,8 @@ NetworkManager for Wi-Fi. For the AI: about 1.5 GB RAM (0.5B model) or 4 GB
   exact revision, size and SHA-256.
 - **Passwords never pass through the assistant.** `sudo` and NetworkManager ask
   for them directly.
-- **No disk writes.** Partitioning is a plan only.
+- **Disks are only changed to shrink Windows,** after the checks above and an
+  explicit yes. Everything else about disks is a plan only.
 
 Details: [SECURITY.md](SECURITY.md) and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 

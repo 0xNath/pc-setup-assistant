@@ -1,0 +1,37 @@
+name = "Paulette, 74"
+summary = "Wants Linux next to Windows, but her small disk is nearly full of Windows. She lets the assistant pick what to clean up, and never deletes her own photos or videos. Needs the small fake Windows disk (tools/vm/vm.sh windows-disk debian 28000M)."
+level = 1
+style = "polite"
+admin_password = "sunflower"
+
+[answers]
+mode = "pick:Windows"
+win-mode = "pick:1"
+win-look = "yes"
+# "I don't know": only the suggested items (old downloads, temporary files), never her own big files.
+win-cleanup = "dontknow"
+win-backup = "yes"
+win-power = "yes"
+
+[expect]
+plain_language = true
+voice_offered = false
+max_reasks = 3
+max_words_between_prompts = 170
+max_minutes = 20
+
+[[check]]
+name = "The old downloads and temporary files are gone"
+cmd = "echo sunflower | sudo -S -p '' sh -c 'mount --mkdir -t ntfs3 -o ro /dev/vdb3 /run/chk && ls /run/chk/Users/Odette/Downloads /run/chk/Users/Odette/AppData/Local > /tmp/l; umount /run/chk' && ! grep -qE 'OfficeSetup|old-backup|Temp' /tmp/l"
+
+[[check]]
+name = "Her photos, letters, music and the wedding video are all still there (217 files)"
+cmd = "echo sunflower | sudo -S -p '' sh -c 'mount --mkdir -t ntfs3 -o ro /dev/vdb3 /run/chk && find /run/chk/Users/Odette -type f | wc -l > /tmp/n; test -f \"/run/chk/Users/Odette/Videos/Mariage de Julie.mp4\" && echo video >> /tmp/n; umount /run/chk' && test $(head -1 /tmp/n) -eq 217 && grep -q video /tmp/n"
+
+[[check]]
+name = "Windows is still healthy"
+cmd = "echo sunflower | sudo -S -p '' ntfsresize --info --force --no-progress-bar /dev/vdb3 | grep -q 'You might resize'"
+
+[[check]]
+name = "At least 20 GB are free for Linux"
+cmd = "test $(echo sunflower | sudo -S -p '' sfdisk -F /dev/vdb | head -1 | awk -F', ' '{print $2}' | cut -d' ' -f1) -gt 21000000000"

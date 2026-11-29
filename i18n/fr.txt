@@ -1442,3 +1442,333 @@ fr: Ce réseau demande un nom d'utilisateur et des certificats particuliers (c'e
 
 en: Done: {what}.
 fr: C'est fait : {what}.
+
+# ---------------------------------------------------------------- moving from Windows: make room (#10)
+
+en: I'm moving from Windows: make room for Linux on this computer
+fr: Je quitte Windows : faire de la place pour Linux sur cet ordinateur
+
+en: Moving from Windows
+fr: Quitter Windows
+
+en: Check the Windows partition {device} (read-only)
+fr: Vérifier la partition Windows {device} (lecture seule)
+
+en: Open the Windows partition {device} ({v1})
+fr: Ouvrir la partition Windows {device} ({v1})
+
+en: Close the Windows partition
+fr: Fermer la partition Windows
+
+en: Shrink the Windows filesystem on {device} to {v1}
+fr: Réduire le système de fichiers Windows de {device} à {v1}
+
+en: Update the kernel's view of {disk} partition {number}
+fr: Mettre à jour la vue du noyau sur la partition {number} de {disk}
+
+en: Delete {v1} item(s) from the Windows user folders
+fr: Supprimer {v1} élément(s) des dossiers utilisateur de Windows
+
+en: Look at the Windows part of the disk, without changing it
+fr: Regarder la partie Windows du disque, sans rien y changer
+
+en: Open your Windows files, without changing them
+fr: Ouvrir vos fichiers Windows, sans les modifier
+
+en: Open your Windows files, so I can delete the ones you picked
+fr: Ouvrir vos fichiers Windows, pour supprimer ceux que vous avez choisis
+
+en: Close your Windows files
+fr: Refermer vos fichiers Windows
+
+en: Write down how the disk is divided today, just in case
+fr: Noter comment le disque est partagé aujourd'hui, au cas où
+
+en: Rehearse making Windows smaller, without changing anything
+fr: Faire une répétition de la réduction de Windows, sans rien changer
+
+en: Make Windows smaller ({v1})
+fr: Rendre Windows plus petit ({v1})
+
+en: Give the freed space to Linux
+fr: Donner la place libérée à Linux
+
+en: Let the computer see the new layout
+fr: Faire prendre en compte le nouveau partage à l'ordinateur
+
+en: an old download, over a year old
+fr: un ancien téléchargement, de plus d'un an
+
+en: temporary files Windows doesn't need
+fr: des fichiers temporaires dont Windows n'a pas besoin
+
+en: a very big file
+fr: un très gros fichier
+
+en: To see what's on Windows, without changing anything:
+fr: Pour voir ce qu'il y a sur Windows, sans rien changer :
+
+en: Looking at your Windows files
+fr: Je regarde vos fichiers Windows
+
+en: Here are things on Windows that take a lot of room and are often not needed anymore:
+fr: Voici des choses sur Windows qui prennent beaucoup de place et ne servent souvent plus :
+
+en: Which ones may I delete? (They'll be gone for good.)
+fr: Lesquelles puis-je supprimer ? (Elles disparaîtront définitivement.)
+
+en: I can't find Windows on this computer's disks.
+fr: Je ne trouve pas Windows sur les disques de cet ordinateur.
+
+en: Your Windows disk is locked with BitLocker (encryption). It has to be turned off in Windows before I can make room for Linux.
+fr: Votre disque Windows est verrouillé par BitLocker (chiffrement). Il faut le désactiver dans Windows avant que je puisse faire de la place pour Linux.
+
+en: In Windows: Settings → Privacy & security → Device encryption (or BitLocker), and turn it off. It can take a while.
+fr: Dans Windows : Paramètres → Confidentialité et sécurité → Chiffrement de l'appareil (ou BitLocker), puis désactivez-le. Cela peut prendre un moment.
+
+en: Make sure you have your BitLocker recovery key written down before changing anything.
+fr: Assurez-vous d'avoir noté votre clé de récupération BitLocker avant de changer quoi que ce soit.
+
+en: The Windows partition is open right now. Close every window showing Windows files, then run me again.
+fr: La partition Windows est ouverte en ce moment. Fermez toutes les fenêtres qui montrent des fichiers Windows, puis relancez-moi.
+
+en: I found Windows on this computer ({v1} on a {v2} disk). I can make it smaller, so Linux gets room next to it. Windows and your files stay where they are.
+fr: J'ai trouvé Windows sur cet ordinateur ({v1} sur un disque de {v2}). Je peux le rendre plus petit, pour que Linux ait de la place à côté. Windows et vos fichiers restent où ils sont.
+
+en: Shall I look at the Windows part of the disk? I won't change anything yet.
+fr: Puis-je regarder la partie Windows du disque ? Je ne change rien pour l'instant.
+
+en: I'll check how full Windows is and whether it's safe to make it smaller. Nothing is changed at this step.
+fr: Je vais vérifier à quel point Windows est rempli, et s'il est sûr de le rendre plus petit. Rien n'est changé à cette étape.
+
+en: (Practice mode: I'd now check the Windows partition and propose a plan.)
+fr: (Mode entraînement : je vérifierais maintenant la partition Windows et je vous proposerais un plan.)
+
+en: {user}'s files on Windows ({size} in all):
+fr: Les fichiers de {user} sur Windows ({size} en tout) :
+
+en: There's already {v1} of free space for Linux next to Windows.
+fr: Il y a déjà {v1} de place libre pour Linux à côté de Windows.
+
+en: My plan: Windows goes from {v1} to {v2}, and Linux gets {v3}.
+fr: Mon plan : Windows passe de {v1} à {v2}, et Linux reçoit {v3}.
+
+en: That's less than half the disk, because Windows is quite full.
+fr: C'est moins de la moitié du disque, car Windows est assez rempli.
+
+en: Done! Windows now uses {v1}, and {v2} is free for Linux.
+fr: C'est fait ! Windows utilise maintenant {v1}, et {v2} sont libres pour Linux.
+
+en: The next time Windows starts, it may check its disk once. That's normal: let it finish.
+fr: Au prochain démarrage, Windows vérifiera peut-être son disque une fois. C'est normal : laissez-le terminer.
+
+en: Made room for Linux ({v1} free)
+fr: Place faite pour Linux ({v1} libres)
+
+en: Something doesn't look right after the change. Start Windows and let it check its disk.
+fr: Quelque chose ne semble pas normal après le changement. Démarrez Windows et laissez-le vérifier son disque.
+
+en: Windows is too full to leave enough room for Linux: I could only free {v1}, and Linux needs at least {v2}.
+fr: Windows est trop rempli pour laisser assez de place à Linux : je ne pourrais libérer que {v1}, et Linux a besoin d'au moins {v2}.
+
+en: Move big files (videos, photos) to a USB disk, then delete them from Windows.
+fr: Déplacez les gros fichiers (vidéos, photos) sur un disque USB, puis supprimez-les de Windows.
+
+en: In Windows, run "Disk Cleanup" and empty the Recycle Bin.
+fr: Dans Windows, lancez « Nettoyage de disque » et videz la Corbeille.
+
+en: Uninstall programs and games you no longer use.
+fr: Désinstallez les programmes et les jeux que vous n'utilisez plus.
+
+en: Then run me again.
+fr: Puis relancez-moi.
+
+en: Next: start your Linux installer and choose "Install alongside Windows" (or "use the free space").
+fr: Ensuite : lancez l'installation de Linux et choisissez « Installer à côté de Windows » (ou « utiliser l'espace libre »).
+
+en: Please plug in the charger first: this must not be interrupted by an empty battery.
+fr: Branchez d'abord le chargeur, s'il vous plaît : cette opération ne doit pas être interrompue par une batterie vide.
+
+en: Is it plugged in now?
+fr: Est-il branché maintenant ?
+
+en: Okay, let's do it another time, plugged in.
+fr: D'accord, faisons-le une autre fois, branché.
+
+en: Before I change the disk: making Windows smaller is safe when nothing interrupts it, but a power cut or a disk fault during the change could lose files.
+fr: Avant que je change le disque : rendre Windows plus petit est sûr si rien ne l'interrompt, mais une coupure de courant ou une panne de disque pendant le changement pourrait faire perdre des fichiers.
+
+en: Do you have a copy of your important files somewhere else (a USB disk, a cloud service)?
+fr: Avez-vous une copie de vos fichiers importants ailleurs (un disque USB, un service en ligne) ?
+
+en: A copy elsewhere means that even in the worst case, your photos and documents are safe.
+fr: Avec une copie ailleurs, même dans le pire des cas, vos photos et vos documents sont à l'abri.
+
+en: I strongly suggest copying your important files to a USB disk first. I can wait: run me again once that's done.
+fr: Je vous conseille vivement de copier d'abord vos fichiers importants sur un disque USB. Je peux attendre : relancez-moi une fois que c'est fait.
+
+en: Or do you want to continue anyway, without a copy?
+fr: Ou voulez-vous continuer quand même, sans copie ?
+
+en: Most of the time this works perfectly. But without a copy, a problem during the change could not be undone.
+fr: La plupart du temps, cela fonctionne parfaitement. Mais sans copie, un problème pendant le changement ne pourrait pas être réparé.
+
+en: (A record of how your disk is divided today is saved in {shown})
+fr: (Une trace du partage actuel de votre disque est enregistrée dans {shown})
+
+en: I couldn't save the current partition table ({e}), so I won't change anything.
+fr: Je n'ai pas pu enregistrer la table des partitions actuelle ({e}), donc je ne change rien.
+
+en: Here's what I'll do, in this order (it can take several minutes):
+fr: Voici ce que je vais faire, dans cet ordre (cela peut prendre plusieurs minutes) :
+
+en: I can't install the tool I need to work with Windows disks on this system.
+fr: Je ne peux pas installer sur ce système l'outil dont j'ai besoin pour travailler avec les disques Windows.
+
+en: To work with the Windows part of the disk, I need a small tool first:
+fr: Pour travailler avec la partie Windows du disque, j'ai d'abord besoin d'un petit outil :
+
+en: I couldn't look at the Windows partition: {e}.
+fr: Je n'ai pas pu regarder la partition Windows : {e}.
+
+en: Windows didn't really switch off last time: it's "asleep" (hibernated, or its "Fast Startup" feature is on). Changing its disk now could lose your files, so I'll stop here.
+fr: Windows ne s'est pas vraiment éteint la dernière fois : il est « en veille » (mis en veille prolongée, ou son « Démarrage rapide » est activé). Changer son disque maintenant pourrait faire perdre vos fichiers, donc je m'arrête ici.
+
+en: Start Windows, then hold the Shift key while you click "Shut down". That switches it off completely.
+fr: Démarrez Windows, puis maintenez la touche Maj enfoncée en cliquant sur « Arrêter ». Cela l'éteint complètement.
+
+en: Even better: in Windows, open Control Panel → Power Options → "Choose what the power buttons do", and untick "Turn on fast startup".
+fr: Encore mieux : dans Windows, ouvrez Panneau de configuration → Options d'alimentation → « Choisir l'action des boutons d'alimentation », et décochez « Activer le démarrage rapide ».
+
+en: Then come back here and run me again.
+fr: Puis revenez ici et relancez-moi.
+
+en: Windows wants to check its disk before anything else. I'll stop here to keep your files safe.
+fr: Windows veut vérifier son disque avant toute chose. Je m'arrête ici pour protéger vos fichiers.
+
+en: (If I made Windows smaller recently, that's expected: Windows checks its disk once after the change.)
+fr: (Si j'ai rendu Windows plus petit récemment, c'est normal : Windows vérifie son disque une fois après le changement.)
+
+en: Start Windows and let it finish. If it doesn't check by itself: open "Command Prompt" as administrator and type: chkdsk C: /f
+fr: Démarrez Windows et laissez-le terminer. S'il ne vérifie pas tout seul : ouvrez « Invite de commandes » en tant qu'administrateur et tapez : chkdsk C: /f
+
+en: Restart Windows once, shut it down completely (hold Shift while clicking "Shut down"), then run me again.
+fr: Redémarrez Windows une fois, éteignez-le complètement (maintenez Maj en cliquant sur « Arrêter »), puis relancez-moi.
+
+en: I couldn't understand the state of the Windows partition, so I won't touch it.
+fr: Je n'ai pas compris l'état de la partition Windows, donc je n'y touche pas.
+
+# ---------------------------------------------------------------- moving from Windows: bring files (#11)
+
+en: I'm moving from Windows: make room for Linux, bring my files over
+fr: Je quitte Windows : faire de la place pour Linux, récupérer mes fichiers
+
+en: What would you like to do?
+fr: Que souhaitez-vous faire ?
+
+en: Make room for Linux on this computer (make Windows smaller)
+fr: Faire de la place pour Linux sur cet ordinateur (rendre Windows plus petit)
+
+en: Bring my Windows files (photos, documents...) into Linux
+fr: Récupérer mes fichiers Windows (photos, documents…) dans Linux
+
+en: Both: make room first, then bring my files
+fr: Les deux : d'abord faire de la place, puis récupérer mes fichiers
+
+en: Making room is needed before installing Linux next to Windows. Bringing files copies your photos, documents and music into Linux.
+fr: Il faut faire de la place avant d'installer Linux à côté de Windows. Récupérer les fichiers copie vos photos, documents et musique dans Linux.
+
+en: Your Windows disk is locked with BitLocker (encryption): I can't read its files from here. Turn it off in Windows first.
+fr: Votre disque Windows est verrouillé par BitLocker (chiffrement) : je ne peux pas lire ses fichiers d'ici. Désactivez-le d'abord dans Windows.
+
+en: (Practice mode: I'd now open Windows read-only and copy your folders into Linux.)
+fr: (Mode entraînement : j'ouvrirais maintenant Windows en lecture seule et je copierais vos dossiers dans Linux.)
+
+en: To copy your files, I'll open Windows without changing it:
+fr: Pour copier vos fichiers, je vais ouvrir Windows sans le modifier :
+
+en: Whose files should I bring over?
+fr: Les fichiers de qui dois-je récupérer ?
+
+en: I didn't find personal files on Windows.
+fr: Je n'ai pas trouvé de fichiers personnels sur Windows.
+
+en: I can bring {v1}'s files into your Linux folders (each in a "From Windows" folder, so nothing of yours is touched):
+fr: Je peux ramener les fichiers de {v1} dans vos dossiers Linux (chacun dans un dossier « From Windows », pour ne rien toucher de ce qui est déjà à vous) :
+
+en: There isn't room in Linux for everything: {v1} won't fit ({v2}).
+fr: Il n'y a pas assez de place dans Linux pour tout : {v1} ne tiendra pas ({v2}).
+
+en: They stay safely on Windows. To make room, you can delete old or big files (I can help with that when making room for Linux), then run me again.
+fr: Ils restent en sécurité sur Windows. Pour faire de la place, vous pouvez supprimer de vieux ou de gros fichiers (je peux vous aider en faisant de la place pour Linux), puis me relancer.
+
+en: Shall I copy them now? (Your files on Windows stay where they are.)
+fr: Je les copie maintenant ? (Vos fichiers sur Windows restent où ils sont.)
+
+en: I'll copy, not move: Windows keeps its files. If the copy is interrupted, running me again continues where it stopped.
+fr: Je copie, je ne déplace pas : Windows garde ses fichiers. Si la copie est interrompue, il suffit de me relancer pour reprendre là où elle s'est arrêtée.
+
+en: {v1} files are now copied.
+fr: {v1} fichiers sont maintenant copiés.
+
+en: Brought {v1} files over from Windows
+fr: {v1} fichiers récupérés depuis Windows
+
+en: {failed} file(s) couldn't be copied (they stay on Windows).
+fr: {failed} fichier(s) n'ont pas pu être copiés (ils restent sur Windows).
+
+en: Do you have a USB disk where I could put the rest?
+fr: Avez-vous un disque USB où je pourrais mettre le reste ?
+
+en: A USB disk (or a big USB stick) keeps those files safe while Linux has no room for them.
+fr: Un disque USB (ou une grosse clé USB) garde ces fichiers en sécurité tant que Linux n'a pas de place pour eux.
+
+en: Plug in the USB disk now (it needs at least {v1} free) and wait until it opens on the screen.
+fr: Branchez le disque USB maintenant (il lui faut au moins {v1} de libre) et attendez qu'il s'ouvre à l'écran.
+
+en: Is it plugged in?
+fr: Est-il branché ?
+
+en: I'll use "{disk}" ({free} free).
+fr: J'utiliserai « {disk} » ({free} de libre).
+
+en: I can't find a USB disk with enough room. Let's leave those files on Windows for now.
+fr: Je ne trouve pas de disque USB avec assez de place. Laissons ces fichiers sur Windows pour le moment.
+
+en: Your files are copied. If you're leaving Windows for good, shall I free their space on Windows (delete the originals there)?
+fr: Vos fichiers sont copiés. Si vous quittez Windows pour de bon, voulez-vous que je libère leur place sur Windows (en y supprimant les originaux) ?
+
+en: I'd first check that every copy is exactly identical, then delete only those originals. Windows itself keeps working. This lets Linux get more room later. If you still use Windows, say no.
+fr: Je vérifierais d'abord que chaque copie est exactement identique, puis je ne supprimerais que ces originaux. Windows continue de fonctionner. Cela permet ensuite de donner plus de place à Linux. Si vous utilisez encore Windows, répondez non.
+
+en: To delete the originals, Windows must be opened for writing:
+fr: Pour supprimer les originaux, il faut ouvrir Windows en écriture :
+
+en: If Windows was made smaller recently, start Windows once (it checks its disk), then try again.
+fr: Si Windows a été rendu plus petit récemment, démarrez Windows une fois (il vérifie son disque), puis réessayez.
+
+en: Checking that every copy is identical
+fr: Je vérifie que chaque copie est identique
+
+en: I couldn't confirm the copies, so I left Windows untouched.
+fr: Je n'ai pas pu confirmer les copies, donc je n'ai pas touché à Windows.
+
+en: {v1} originals have an identical copy. Here's what I'll do:
+fr: {v1} originaux ont une copie identique. Voici ce que je vais faire :
+
+en: Done. That space is now free on Windows: "make room for Linux" can give it to Linux.
+fr: C'est fait. Cette place est maintenant libre sur Windows : « faire de la place pour Linux » peut la donner à Linux.
+
+# ---------------------------------------------------------------- moving from Windows: too full (#16)
+
+en: Windows is quite full: Linux needs at least {v1}, so some room has to be freed first.
+fr: Windows est assez rempli : Linux a besoin d'au moins {v1}, il faut donc d'abord libérer un peu de place.
+
+en: That helped, but it's not quite enough room yet.
+fr: Cela a aidé, mais ce n'est pas encore tout à fait assez de place.
+
+en: That's less than I'd like, because Windows is quite full, but it's enough to start.
+fr: C'est moins que ce que j'aimerais, car Windows est assez rempli, mais c'est assez pour commencer.
+
+en: Windows is too full to leave enough room for Linux: I could only free {v1}, and Linux needs at least {v2}. About {v3} more has to go from Windows first.
+fr: Windows est trop rempli pour laisser assez de place à Linux : je ne pourrais libérer que {v1}, et Linux a besoin d'au moins {v2}. Il faut d'abord retirer environ {v3} de plus de Windows.

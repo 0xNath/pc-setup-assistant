@@ -17,7 +17,7 @@ itself, from the AI, and from what's around them** (Wi-Fi names, downloads).
 | Password exposure | `sudo` and NetworkManager (`nmcli --ask`) prompt for passwords themselves. Nothing is stored, logged or passed on the command line |
 | Tampered model downloads | HTTPS only, each file pinned to an exact upstream revision, size and SHA-256, verified before use. Mismatches are deleted |
 | Data leaving the machine | The AI and speech recognition run in-process. An optional external LLM server must be on loopback, with redirects disabled |
-| Data loss from disk changes | The assistant never writes to disks. Partitioning is a plan, with explicit warnings |
+| Data loss from disk changes | The only disk change is shrinking Windows ("Moving from Windows"). It's refused for BitLocker, hibernated/Fast Startup or unchecked volumes, on battery power, or while mounted. A backup reminder comes first; `ntfsresize --no-action` must succeed; the partition table is saved; the filesystem is shrunk before the partition, which is never smaller than it; the result is re-checked. File deletion is limited to `Users\` on the opened Windows partition, and only for files the person picked. Partitioning otherwise stays a plan |
 | Running as root | Refused unless `--allow-root` is given |
 | NixOS configuration damage | Only our own module file is written, never `configuration.nix`. Hand-edited content in our file isn't copied over, and every rebuild is a rollback-able generation |
 

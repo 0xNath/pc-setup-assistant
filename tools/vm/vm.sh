@@ -7,6 +7,8 @@
 #   tools/vm/vm.sh snapshot debian            # remember this clean state
 #   tools/vm/vm.sh reset debian               # go back to it (before each persona)
 #   tools/vm/vm.sh push debian <binary>       # install another build (e.g. a branch's) into the VM
+#   tools/vm/vm.sh windows-disk debian [size] # add a second disk holding a fake Windows install
+#                                             # (default 40G; 28000M makes Windows "too full")
 #   tools/vm/vm.sh ssh debian [command...]    # log in as the test user "alex"
 #   tools/vm/vm.sh stop debian
 #
@@ -36,13 +38,15 @@ SSH_OPTS=(-i "$V/id_test" -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev
 SSH=(ssh "${SSH_OPTS[@]}" -p "${PORT:-0}" alex@127.0.0.1)
 
 boot() { # $1 = disk image
-  local fw=()
+  local fw=() extra=()
+  # Optional second disk with a fake Windows install (see windows-disk).
+  [ -f "$D/windows.qcow2" ] && extra=(-drive "file=$D/windows.qcow2,if=virtio,format=qcow2")
   if [ "$FW" = uefi ]; then
     [ -f "$D/vars.fd" ] || cp "$OVMF_VARS" "$D/vars.fd"
     fw=(-drive "if=pflash,format=raw,readonly=on,file=$OVMF_CODE" -drive "if=pflash,format=raw,file=$D/vars.fd")
   fi
   qemu-system-x86_64 -name "pcsa-$d" -machine q35,accel=kvm -cpu "$CPU" -smp 2 -m 2048 "${fw[@]}" \
-    -drive "file=$1,if=virtio,format=qcow2" -drive "file=$D/seed.iso,media=cdrom" \
+    -drive "file=$1,if=virtio,format=qcow2" "${extra[@]}" -drive "file=$D/seed.iso,media=cdrom" \
     -nic "user,model=virtio-net-pci,hostfwd=tcp:127.0.0.1:$PORT-:22" \
     -display none -serial "file:$D/serial.log" -daemonize -pidfile "$D/qemu.pid"
 }
@@ -113,10 +117,33 @@ provision)
       alex@127.0.0.1:.local/share/pc-setup-assistant/models/
   fi
   ;;
+windows-disk)
+  stop_vm
+  rm -f "$D/windows.qcow2" "$D/windows-clean.qcow2"
+  qemu-img create -q -f qcow2 "$D/windows.qcow2" "${1:-40G}"
+  [ -f "$D/disk.qcow2" ] || qemu-img create -q -f qcow2 -b "$D/clean.qcow2" -F qcow2 "$D/disk.qcow2"
+  boot "$D/disk.qcow2"; wait_ssh
+  scp "${SSH_OPTS[@]}" -P "$PORT" "$HERE/make-fake-windows.sh" alex@127.0.0.1:
+  "${SSH[@]}" "echo sunflower | sudo -S -p '' bash ./make-fake-windows.sh $d"
+  echo "$d: fake Windows disk added (run snapshot to keep it as the clean state)"
+  ;;
 snapshot)
   "${SSH[@]}" 'sudo -k; sync' || true
   stop_vm
-  mv "$D/disk.qcow2" "$D/clean.qcow2"
+  if [ -f "$D/windows.qcow2" ]; then
+    if [ -f "$D/windows-clean.qcow2" ]; then
+      qemu-img commit -q "$D/windows.qcow2" && rm -f "$D/windows.qcow2"
+    else
+      mv "$D/windows.qcow2" "$D/windows-clean.qcow2"
+    fi
+    qemu-img create -q -f qcow2 -b "$D/windows-clean.qcow2" -F qcow2 "$D/windows.qcow2"
+  fi
+  if [ -f "$D/clean.qcow2" ]; then
+    # Already snapshotted once: fold the changes into the clean image.
+    qemu-img commit -q "$D/disk.qcow2" && rm -f "$D/disk.qcow2"
+  else
+    mv "$D/disk.qcow2" "$D/clean.qcow2"
+  fi
   [ -f "$D/vars.fd" ] && cp "$D/vars.fd" "$D/clean-vars.fd"
   qemu-img create -q -f qcow2 -b "$D/clean.qcow2" -F qcow2 "$D/disk.qcow2"
   boot "$D/disk.qcow2"; wait_ssh; echo "$d snapshot taken"
@@ -124,6 +151,7 @@ snapshot)
 reset)
   stop_vm
   qemu-img create -q -f qcow2 -b "$D/clean.qcow2" -F qcow2 "$D/disk.qcow2"
+  [ -f "$D/windows-clean.qcow2" ] && qemu-img create -q -f qcow2 -b "$D/windows-clean.qcow2" -F qcow2 "$D/windows.qcow2"
   [ -f "$D/clean-vars.fd" ] && cp "$D/clean-vars.fd" "$D/vars.fd"
   boot "$D/disk.qcow2"; wait_ssh
   # Wait for the simulated Wi-Fi to be up.
@@ -139,5 +167,5 @@ push)
   ;;
 ssh) exec "${SSH[@]}" "$@" ;;
 stop) stop_vm; echo "$d stopped" ;;
-*) sed -n '2,17p' "$0" ;;
+*) sed -n '2,18p' "$0" ;;
 esac

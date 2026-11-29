@@ -23,13 +23,16 @@ mod disks;
 mod extras;
 mod i18n;
 mod install;
+mod migration;
 mod nixos;
 mod platform;
 mod qubes;
 mod system;
+mod transfer;
 mod ui;
 mod voice;
 mod wifi;
+mod windows;
 mod wizard;
 
 use std::process::ExitCode;
