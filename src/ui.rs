@@ -288,16 +288,29 @@ pub fn ask_yes_no(id: &str, question: &str, default_yes: bool, help: &str) -> bo
         (false, false) => "[y/N]".into(),
     };
     let recommended = if default_yes { "yes" } else { "no" };
+    let is_consent = id.starts_with("confirm");
     ask_header(&format!("{question} {}", dim(&hint)));
     for n in 1.. {
         let answer = read_answer("yesno", id);
-        match answers::yes_no(&answer) {
+        // The go-ahead before changing the computer needs a clear yes.
+        let reply = if is_consent { answers::consent(&answer) } else { answers::yes_no(&answer) };
+        match reply {
             Reply::Yes => return true,
             Reply::No => return false,
             Reply::Default if !beginner() => return default_yes,
             Reply::Help if !help.is_empty() => {
                 say(help);
                 ask_header(&format!("So, {}", lower_first(question)));
+            }
+            // Uncertainty about changing the computer means: don't, unless they say yes.
+            Reply::DontKnow | Reply::Default if is_consent => {
+                say(
+                    "That's alright. I'll only do it if you tell me \"yes\". Otherwise just say \"no\" and I'll skip it.",
+                );
+            }
+            _ if is_consent && n >= MAX_UNCLEAR => {
+                say("Let's leave this for now. We can do it another time.");
+                return false;
             }
             Reply::DontKnow => {
                 say(&format!("That's alright. I recommend {recommended}, so let's go with that."));
@@ -401,6 +414,42 @@ pub fn ask_selection(id: &str, question: &str, options: &[&str], recommended: &[
         }
     }
     unreachable!()
+}
+
+/// Asks for a secret (a Wi-Fi password) without showing it. Returns None if
+/// the person cancels (Ctrl-C, or an empty answer). The terminal is always
+/// restored, because Ctrl-C is read as a character instead of a signal.
+pub fn ask_secret(id: &str, prompt: &str) -> Option<String> {
+    say(prompt);
+    print!("  {} ", bold("🔒"));
+    let _ = io::stdout().flush();
+    marker("secret", id);
+    let fd = libc::STDIN_FILENO;
+    let mut saved: libc::termios = unsafe { std::mem::zeroed() };
+    // SAFETY: tcgetattr only writes into `saved`; fd 0 is our stdin.
+    let tty = unsafe { libc::isatty(fd) == 1 && libc::tcgetattr(fd, &mut saved) == 0 };
+    if tty {
+        let mut quiet = saved;
+        quiet.c_lflag &= !(libc::ECHO | libc::ISIG);
+        quiet.c_lflag |= libc::ICANON;
+        // SAFETY: applies a copy of the current settings with echo/signals off.
+        unsafe { libc::tcsetattr(fd, libc::TCSANOW, &quiet) };
+    }
+    let mut buf = String::new();
+    let read = io::stdin().lock().read_line(&mut buf);
+    if tty {
+        // SAFETY: restores exactly what we saved above.
+        unsafe { libc::tcsetattr(fd, libc::TCSANOW, &saved) };
+    }
+    println!();
+    match read {
+        Ok(0) | Err(_) => None,
+        Ok(_) if buf.contains('\x03') => None,
+        Ok(_) => {
+            let secret = buf.trim_end_matches(['\r', '\n']).to_string();
+            (!secret.is_empty()).then_some(secret)
+        }
+    }
 }
 
 pub fn ask_text(id: &str, question: &str) -> String {

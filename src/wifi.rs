@@ -57,6 +57,9 @@ pub fn connectivity() -> Connectivity {
 }
 
 /// Waits a little for NetworkManager to settle after connecting.
+/// After joining a network: waits for NetworkManager to report full
+/// connectivity. If it settles on "limited" (its check server can be blocked
+/// or unreachable while the internet works), confirm with a direct probe.
 pub fn wait_for_internet(seconds: u64) -> bool {
     for _ in 0..seconds {
         if connectivity() == Connectivity::Full {
@@ -64,7 +67,22 @@ pub fn wait_for_internet(seconds: u64) -> bool {
         }
         std::thread::sleep(std::time::Duration::from_secs(1));
     }
-    connectivity() == Connectivity::Full
+    match connectivity() {
+        Connectivity::Full => true,
+        Connectivity::Limited | Connectivity::Unknown => internet_reachable(),
+        Connectivity::None => false,
+    }
+}
+
+/// Opens (and closes) a TCP connection to well-known public servers on port
+/// 443. No data is sent. Used only to double-check NetworkManager's verdict.
+pub fn internet_reachable() -> bool {
+    use std::net::{SocketAddr, TcpStream};
+    const PROBES: [&str; 2] = ["1.1.1.1:443", "9.9.9.9:443"];
+    PROBES
+        .iter()
+        .filter_map(|a| a.parse::<SocketAddr>().ok())
+        .any(|addr| TcpStream::connect_timeout(&addr, std::time::Duration::from_secs(3)).is_ok())
 }
 
 /// Is there Wi-Fi hardware at all, according to the kernel?

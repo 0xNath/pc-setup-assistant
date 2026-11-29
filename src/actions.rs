@@ -96,6 +96,36 @@ impl TextSchema {
     }
 }
 
+/// How a Wi-Fi network is protected (from NetworkManager's scan).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum WifiSecurity {
+    Open,
+    /// WPA/WPA2 personal (also WPA2/WPA3 mixed).
+    Psk,
+    /// WPA3 personal only.
+    Sae,
+    /// 802.1X (work, university): needs a username and certificates.
+    Enterprise,
+}
+
+impl WifiSecurity {
+    pub fn from_nmcli(security: &str) -> Self {
+        let s = security.to_uppercase();
+        if s.trim().is_empty() || s.trim() == "--" {
+            WifiSecurity::Open
+        } else if s.contains("802.1X") {
+            WifiSecurity::Enterprise
+        } else if s.contains("WPA3") && !s.contains("WPA2") && !s.contains("WPA1") {
+            WifiSecurity::Sae
+        } else {
+            WifiSecurity::Psk
+        }
+    }
+    fn key_mgmt(self) -> &'static str {
+        if self == WifiSecurity::Sae { "sae" } else { "wpa-psk" }
+    }
+}
+
 /// Flatpak application ids: reverse-DNS, e.g. org.keepassxc.KeePassXC.
 pub fn valid_flatpak_id(id: &str) -> bool {
     id.len() <= 128
@@ -124,6 +154,7 @@ pub enum Action {
     /// our memory or in the process list.
     WifiConnect {
         ssid: String,
+        security: WifiSecurity,
     },
     /// Read-only: how small the Windows (NTFS) partition can get, and whether it's safe.
     NtfsInfo {
@@ -245,7 +276,11 @@ fn friendly_package(name: &str) -> String {
     };
     known
         .map(str::to_string)
-        .or_else(|| crate::catalog::label_for_package(name).map(|(l, d)| format!("{l} ({})", d.to_lowercase())))
+        .or_else(|| {
+            crate::catalog::label_for_package(name)
+                .or_else(|| crate::catalog::label_for_flatpak(name))
+                .map(|(l, d)| format!("{l} ({})", d.to_lowercase()))
+        })
         .unwrap_or_else(|| name.to_string())
 }
 
@@ -273,7 +308,7 @@ impl Action {
             Self::WriteSystemFile { file, .. } => format!("Write the configuration file {}", file.path()),
             Self::WifiRadioOn => "Turn on the Wi-Fi radio".into(),
             Self::CreateSnapperRootConfig => "Create Snapper's configuration for the system (/)".into(),
-            Self::WifiConnect { ssid } => format!("Connect to the Wi-Fi network \"{}\"", ui::sanitize(ssid)),
+            Self::WifiConnect { ssid, .. } => format!("Connect to the Wi-Fi network \"{}\"", ui::sanitize(ssid)),
             Self::NtfsInfo { device, .. } => format!("Check the Windows partition {device} (read-only)"),
             Self::MountWindows { device, writable } => {
                 format!("Open the Windows partition {device} ({})", if *writable { "read-write" } else { "read-only" })
@@ -338,7 +373,7 @@ impl Action {
             Self::FirewalldReload => "Apply the firewall change".into(),
             Self::WifiRadioOn => "Turn on the Wi-Fi".into(),
             Self::CreateSnapperRootConfig => "Prepare the save points".into(),
-            Self::WifiConnect { ssid } => format!("Connect to the Wi-Fi network \"{}\"", ui::sanitize(ssid)),
+            Self::WifiConnect { ssid, .. } => format!("Connect to the Wi-Fi network \"{}\"", ui::sanitize(ssid)),
             Self::NtfsInfo { .. } => "Look at the Windows part of the disk, without changing it".into(),
             Self::MountWindows { writable: false, .. } => "Open your Windows files, without changing them".into(),
             Self::MountWindows { writable: true, .. } => {
@@ -382,9 +417,18 @@ impl Action {
             // Non-interactive flags: the user already agreed in our own, clearer words.
             Self::RefreshPackageIndex(pm) => match pm {
                 PackageManager::Pacman => plan(true, "pacman", s(&["-Syu", "--noconfirm"])),
-                PackageManager::Apt => {
-                    plan(true, "env", s(&["DEBIAN_FRONTEND=noninteractive", "/usr/bin/apt-get", "-q", "update"]))
-                }
+                PackageManager::Apt => plan(
+                    true,
+                    "env",
+                    s(&[
+                        "DEBIAN_FRONTEND=noninteractive",
+                        "/usr/bin/apt-get",
+                        "-q",
+                        APT_LOCK_WAIT.0,
+                        APT_LOCK_WAIT.1,
+                        "update",
+                    ]),
+                ),
                 PackageManager::Dnf => plan(true, "dnf", s(&["-y", "makecache"])),
                 PackageManager::Zypper => plan(true, "zypper", s(&["--non-interactive", "refresh"])),
                 PackageManager::Nix => return Err("on NixOS, changes go through the system configuration".into()),
@@ -398,11 +442,22 @@ impl Action {
                 }
                 let (program, mut args) = match pm {
                     PackageManager::Pacman => ("pacman", s(&["-S", "--needed", "--noconfirm"])),
-                    PackageManager::Apt => {
-                        ("env", s(&["DEBIAN_FRONTEND=noninteractive", "/usr/bin/apt-get", "-q", "-y", "install"]))
-                    }
+                    PackageManager::Apt => (
+                        "env",
+                        s(&[
+                            "DEBIAN_FRONTEND=noninteractive",
+                            "/usr/bin/apt-get",
+                            "-q",
+                            "-y",
+                            APT_LOCK_WAIT.0,
+                            APT_LOCK_WAIT.1,
+                            "install",
+                        ]),
+                    ),
                     PackageManager::Dnf => ("dnf", s(&["-y", "install"])),
-                    PackageManager::Zypper => ("zypper", s(&["--non-interactive", "install"])),
+                    PackageManager::Zypper => {
+                        ("env", s(&["ZYPP_LOCK_TIMEOUT=300", "/usr/bin/zypper", "--non-interactive", "install"]))
+                    }
                     PackageManager::Nix => {
                         return Err("on NixOS, programs are added to the system configuration".into());
                     }
@@ -430,12 +485,28 @@ impl Action {
             },
             Self::WifiRadioOn => plan(false, "nmcli", s(&["radio", "wifi", "on"])),
             Self::CreateSnapperRootConfig => plan(true, "snapper", s(&["-c", "root", "create-config", "/"])),
-            Self::WifiConnect { ssid } => {
+            Self::WifiConnect { ssid, security } => {
                 if ssid.is_empty() || ssid.len() > 32 {
                     return Err("invalid network name".into());
                 }
-                let mut args = s(&["--ask", "--wait", "30", "device", "wifi", "connect"]);
-                args.push(ssid.clone());
+                if *security == WifiSecurity::Enterprise {
+                    return Err("this network needs a username and certificates (work or school Wi-Fi)".into());
+                }
+                // Shown as technical details; the real steps are in `connect_wifi`.
+                let args = if *security == WifiSecurity::Open {
+                    vec!["--wait".into(), "30".into(), "device".into(), "wifi".into(), "connect".into(), ssid.clone()]
+                } else {
+                    vec![
+                        "--wait".into(),
+                        "30".into(),
+                        "connection".into(),
+                        "up".into(),
+                        "id".into(),
+                        ssid.clone(),
+                        "passwd-file".into(),
+                        "/dev/stdin".into(),
+                    ]
+                };
                 Plan { interactive: true, ..plan(false, "nmcli", args) }
             }
             Self::NtfsInfo { device, after_resize } => {
@@ -784,6 +855,89 @@ fn show(action: &Action, p: &Prepared) {
     let _ = action;
 }
 
+/// apt waits (up to 5 minutes) for background updates to release their lock
+/// instead of failing at once — common right after a desktop boots.
+const APT_LOCK_WAIT: (&str, &str) = ("-o", "DPkg::Lock::Timeout=300");
+
+/// Keep only the most recent step logs.
+const MAX_LOGS: usize = 30;
+
+fn pacman_running() -> bool {
+    std::fs::read_dir("/proc")
+        .map(|it| {
+            it.flatten().any(|e| {
+                std::fs::read_to_string(e.path().join("comm"))
+                    .is_ok_and(|c| matches!(c.trim(), "pacman" | "yay" | "paru"))
+            })
+        })
+        .unwrap_or(false)
+}
+
+/// pacman refuses to start while another one runs. Wait for it, kindly.
+/// Returns false if the lock stays (e.g. left over from a crash).
+fn wait_for_pacman() -> bool {
+    let lock = std::path::Path::new("/var/lib/pacman/db.lck");
+    if !lock.exists() {
+        return true;
+    }
+    if !pacman_running() {
+        ui::warn(
+            "The software installer seems stuck: it left a lock behind (probably after an interrupted update). \
+             Restarting the computer usually fixes this.",
+        );
+        ui::details("stale lock: /var/lib/pacman/db.lck (remove it only if no pacman is running)");
+        return false;
+    }
+    ui::info("Your computer is already installing something. I'll wait until it's finished...");
+    let start = std::time::Instant::now();
+    ui::spinner("Waiting for the other installation", || {
+        !lock.exists() || start.elapsed() > std::time::Duration::from_secs(600)
+    });
+    !lock.exists()
+}
+
+/// Free space (bytes) on the filesystem holding `path`.
+fn free_bytes(path: &str) -> Option<u64> {
+    let out = crate::system::run_capture("df", &["--output=avail", "-B1", path])?;
+    out.lines().nth(1)?.trim().parse().ok()
+}
+
+/// Installing needs room: warn before starting rather than failing halfway.
+fn check_space(actions: &[&Action]) {
+    let installs_system =
+        actions.iter().any(|a| matches!(a, Action::InstallPackages { .. } | Action::RefreshPackageIndex(_)));
+    let installs_user = actions.iter().any(|a| matches!(a, Action::InstallFlatpaks { .. }));
+    let low = |path: &str, need: u64| free_bytes(path).filter(|f| *f < need);
+    let short = if installs_system { low("/", 1_500_000_000) } else { None }.or(if installs_user {
+        std::env::var("HOME").ok().and_then(|h| low(&h, 2_000_000_000))
+    } else {
+        None
+    });
+    if let Some(free) = short {
+        ui::warn(&format!(
+            "Your computer is almost full ({} free). Installing may not fit; deleting old files or emptying the \
+             trash first can help.",
+            ui::friendly_size(free)
+        ));
+    }
+}
+
+fn prune_logs(dir: &std::path::Path) {
+    let Ok(entries) = std::fs::read_dir(dir) else { return };
+    let mut logs: Vec<_> = entries
+        .flatten()
+        .filter(|e| e.file_name().to_string_lossy().starts_with("step-"))
+        .filter_map(|e| Some((e.metadata().ok()?.modified().ok()?, e.path())))
+        .collect();
+    if logs.len() <= MAX_LOGS {
+        return;
+    }
+    logs.sort();
+    for (_, p) in &logs[..logs.len() - MAX_LOGS] {
+        let _ = std::fs::remove_file(p);
+    }
+}
+
 fn log_dir() -> Option<PathBuf> {
     let base = std::env::var_os("XDG_STATE_HOME")
         .map(PathBuf::from)
@@ -791,18 +945,28 @@ fn log_dir() -> Option<PathBuf> {
         .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".local/state")))?;
     let dir = base.join("pc-setup-assistant/logs");
     std::fs::create_dir_all(&dir).ok()?;
+    prune_logs(&dir);
     Some(dir)
 }
 
 /// Runs a prepared command. Long, non-interactive steps run quietly behind a
 /// progress line with their output saved to a log (shown in expert mode).
 fn run(action: &Action, mut p: Prepared) -> Outcome {
+    if matches!(
+        action,
+        Action::InstallPackages { pm: PackageManager::Pacman, .. }
+            | Action::RefreshPackageIndex(PackageManager::Pacman)
+    ) && !wait_for_pacman()
+    {
+        return Outcome::Failed("the package database is locked".into());
+    }
     ui::marker("run", &action.describe());
     let quiet = !p.interactive && ui::level() != ui::Level::Expert;
     let mut log_path = None;
     if quiet {
+        // Nanoseconds: quick steps in a row must not overwrite each other's log.
         let stamp =
-            std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
+            std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
         if let Some(path) = log_dir().map(|d| d.join(format!("step-{stamp}.log")))
             && let Ok(mut out) = File::create(&path)
             && let Ok(err) = out.try_clone()
@@ -907,33 +1071,215 @@ pub fn execute(action: &Action, dry_run: bool) -> Outcome {
     if p.elevate && !confirm_admin_password() {
         return Outcome::Failed("administrator password not accepted".into());
     }
+    if let Action::WifiConnect { ssid, security } = action {
+        ui::marker("run", &action.describe());
+        return connect_wifi(ssid, *security);
+    }
+    check_space(&[action]);
     run(action, p)
+}
+
+/// Does changing the network need an extra authorization (polkit "auth")?
+/// Then NetworkManager must be able to ask for it, so its output can't be hidden.
+fn network_needs_auth() -> bool {
+    crate::system::run_capture("nmcli", &["-t", "-f", "PERMISSION,VALUE", "general", "permissions"]).is_some_and(
+        |out| {
+            out.lines()
+                .any(|l| l.starts_with("org.freedesktop.NetworkManager.network-control:") && l.ends_with(":auth"))
+        },
+    )
+}
+
+/// Runs nmcli with captured output (shown only if something goes wrong).
+fn nmcli(args: &[&str], stdin: Option<&str>) -> (bool, String) {
+    let Some(bin) = find_binary("nmcli") else { return (false, "nmcli is missing".into()) };
+    if network_needs_auth() {
+        let mut cmd = Command::new(bin);
+        cmd.arg("--ask").args(args).stdin(if stdin.is_some() { Stdio::piped() } else { Stdio::inherit() });
+        let ok = cmd
+            .spawn()
+            .and_then(|mut c| {
+                if let (Some(text), Some(mut pipe)) = (stdin, c.stdin.take()) {
+                    pipe.write_all(text.as_bytes())?;
+                }
+                c.wait()
+            })
+            .is_ok_and(|s| s.success());
+        return (ok, String::new());
+    }
+    let child = Command::new(bin)
+        .args(args)
+        .env("LC_ALL", "C")
+        .stdin(if stdin.is_some() { Stdio::piped() } else { Stdio::null() })
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn();
+    let Ok(mut child) = child else { return (false, "couldn't start nmcli".into()) };
+    if let (Some(text), Some(mut pipe)) = (stdin, child.stdin.take()) {
+        let _ = pipe.write_all(text.as_bytes());
+    }
+    let mut out = None;
+    ui::spinner("Connecting", || {
+        out = child.try_wait().ok().flatten();
+        out.is_some()
+    });
+    let output = child.wait_with_output();
+    let ok = out.is_some_and(|s| s.success());
+    let text = output
+        .map(|o| format!("{}{}", String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr)))
+        .unwrap_or_default();
+    (ok, ui::sanitize(text.trim()))
+}
+
+/// Connects to a Wi-Fi network. For protected networks, the assistant asks
+/// for the password itself (nothing shown on screen) and hands it to
+/// NetworkManager through a pipe — never on a command line, where other
+/// programs could see it. NetworkManager then remembers it for next time.
+fn connect_wifi(ssid: &str, security: WifiSecurity) -> Outcome {
+    if security == WifiSecurity::Open {
+        let (ok, out) = nmcli(&["--wait", "30", "device", "wifi", "connect", ssid], None);
+        return if ok {
+            Outcome::Done
+        } else {
+            ui::warn("I couldn't connect to that network. It may be too far away right now.");
+            ui::details(&out);
+            Outcome::Failed("connection failed".into())
+        };
+    }
+    // Reuse a profile the computer already knows, or create one (without the password).
+    let known = crate::system::run_capture("nmcli", &["-t", "-f", "NAME", "connection", "show"])
+        .is_some_and(|l| l.lines().any(|n| n.replace("\\:", ":") == ssid));
+    let mut created_uuid = None;
+    if !known {
+        let (ok, out) = nmcli(
+            &[
+                "connection",
+                "add",
+                "type",
+                "wifi",
+                "con-name",
+                ssid,
+                "ifname",
+                "*",
+                "ssid",
+                ssid,
+                "wifi-sec.key-mgmt",
+                security.key_mgmt(),
+            ],
+            None,
+        );
+        if !ok {
+            ui::warn("I couldn't prepare the connection to that network.");
+            ui::details(&out);
+            return Outcome::Failed("profile creation failed".into());
+        }
+        // "Connection 'X' (uuid) successfully added."
+        created_uuid = out.split('(').nth(1).and_then(|r| r.split(')').next()).map(str::to_string);
+    }
+    let target: Vec<&str> = match &created_uuid {
+        Some(u) => vec!["uuid", u.as_str()],
+        None => vec!["id", ssid],
+    };
+
+    let mut result = Outcome::Declined;
+    for attempt in 1..=5 {
+        let prompt = if attempt == 1 {
+            format!(
+                "Type the password of the Wi-Fi network \"{}\", then press Enter. It's often written on a sticker \
+                 on your internet box. For your safety, nothing appears on the screen while you type.",
+                ui::sanitize(ssid)
+            )
+        } else {
+            "Type the Wi-Fi password again, then press Enter.".to_string()
+        };
+        let Some(password) = ui::ask_secret("wifi-password", &prompt) else {
+            ui::info("Okay, I didn't connect.");
+            break;
+        };
+        if password.chars().count() < 8 || password.chars().count() > 63 {
+            ui::say("Wi-Fi passwords have between 8 and 63 characters. Let's check it once more.");
+            continue;
+        }
+        let mut args = vec!["--wait", "30", "connection", "up"];
+        args.extend(&target);
+        args.extend(["passwd-file", "/dev/stdin"]);
+        let (ok, out) = nmcli(&args, Some(&format!("802-11-wireless-security.psk:{password}\n")));
+        drop(password);
+        if ok {
+            result = Outcome::Done;
+            break;
+        }
+        result = Outcome::Failed("connection failed".into());
+        ui::say(
+            "That didn't connect. Usually it's a small typo in the password: capital letters matter, and some \
+             characters look alike (0 and O, 1 and l).",
+        );
+        ui::details(&out);
+        if !ui::ask_yes_no(
+            "wifi-retry",
+            "Would you like to try again?",
+            true,
+            "I'll ask for the password once more. Take your time.",
+        ) {
+            break;
+        }
+    }
+    // Don't leave a half-made profile behind.
+    if result != Outcome::Done
+        && let Some(u) = &created_uuid
+    {
+        let _ = nmcli(&["connection", "delete", "uuid", u], None);
+    }
+    result
 }
 
 /// Several related actions under a single agreement (gentler for beginners).
 /// Stops at the first failure. Returns one outcome per action that was attempted.
 pub fn execute_batch(intro: &str, actions: &[Action], dry_run: bool) -> Vec<Outcome> {
-    let mut prepared = Vec::new();
-    for a in actions {
-        match prepare(a) {
-            Ok(p) => prepared.push((a, p)),
-            Err(e) => ui::warn(&format!("I'll skip one step ({}): {e}.", a.describe_for_user())),
-        }
+    // One outcome per action, in order (callers zip them with `actions`).
+    // A step that needs a tool installed by an earlier step of the same group
+    // (e.g. Snapper's setup after installing Snapper) is prepared just before
+    // it runs, not now.
+    enum Step {
+        Ready(Box<Prepared>),
+        Later,
+        Skip(String),
     }
-    if prepared.is_empty() {
-        return Vec::new();
+    let mut steps = Vec::new();
+    for (i, a) in actions.iter().enumerate() {
+        let installs_before =
+            actions[..i].iter().any(|b| matches!(b, Action::InstallPackages { .. } | Action::InstallFlatpaks { .. }));
+        steps.push(match prepare(a) {
+            Ok(p) => Step::Ready(Box::new(p)),
+            Err(_) if installs_before => Step::Later,
+            Err(e) => {
+                ui::warn(&format!("I'll skip one step ({}): {e}.", a.describe_for_user()));
+                Step::Skip(e)
+            }
+        });
+    }
+    let runnable = steps.iter().filter(|s| !matches!(s, Step::Skip(_))).count();
+    let skipped = |steps: Vec<Step>, out: fn() -> Outcome| -> Vec<Outcome> {
+        steps.into_iter().map(|s| if let Step::Skip(e) = s { Outcome::Failed(e) } else { out() }).collect()
+    };
+    if runnable == 0 {
+        return skipped(steps, || Outcome::Declined);
     }
     println!();
     ui::say(intro);
-    for (a, _) in &prepared {
-        ui::bullet(&a.describe_for_user());
+    for (a, s) in actions.iter().zip(&steps) {
+        if !matches!(s, Step::Skip(_)) {
+            ui::bullet(&a.describe_for_user());
+        }
     }
-    for (a, p) in &prepared {
-        show(a, p);
+    for (a, s) in actions.iter().zip(&steps) {
+        if let Step::Ready(p) = s {
+            show(a, p);
+        }
     }
     if dry_run {
         ui::info(&ui::yellow("(dry run: nothing was executed)"));
-        return prepared.iter().map(|_| Outcome::DryRun).collect();
+        return skipped(steps, || Outcome::DryRun);
     }
     if !ui::ask_yes_no(
         "confirm-batch",
@@ -942,19 +1288,39 @@ pub fn execute_batch(intro: &str, actions: &[Action], dry_run: bool) -> Vec<Outc
         "I'll do exactly the steps listed above, nothing more. Say no to skip them.",
     ) {
         ui::info("Okay, I've skipped these steps.");
-        return prepared.iter().map(|_| Outcome::Declined).collect();
+        return skipped(steps, || Outcome::Declined);
     }
-    if prepared.iter().any(|(_, p)| p.elevate) && !confirm_admin_password() {
-        return vec![Outcome::Failed("administrator password not accepted".into())];
+    let needs_root = steps.iter().any(|s| matches!(s, Step::Ready(p) if p.elevate))
+        || actions.iter().zip(&steps).any(|(a, s)| matches!(s, Step::Later) && a.plan().is_ok_and(|p| p.needs_root));
+    if needs_root && !confirm_admin_password() {
+        return actions.iter().map(|_| Outcome::Failed("administrator password not accepted".into())).collect();
     }
+    check_space(
+        &actions.iter().zip(&steps).filter(|(_, s)| !matches!(s, Step::Skip(_))).map(|(a, _)| a).collect::<Vec<_>>(),
+    );
     let mut outcomes = Vec::new();
-    for (a, p) in prepared {
-        let out = run(a, p);
-        let failed = !out.ok();
-        outcomes.push(out);
-        if failed {
-            break;
+    let mut stopped = false;
+    for (a, s) in actions.iter().zip(steps) {
+        if stopped {
+            outcomes.push(Outcome::Declined);
+            continue;
         }
+        let out = match s {
+            Step::Skip(e) => Outcome::Failed(e),
+            Step::Ready(p) => run(a, *p),
+            Step::Later => match prepare(a) {
+                Ok(p) => {
+                    show(a, &p);
+                    run(a, p)
+                }
+                Err(e) => {
+                    ui::warn(&format!("I'll skip one step ({}): {e}.", a.describe_for_user()));
+                    Outcome::Failed(e)
+                }
+            },
+        };
+        stopped = matches!(out, Outcome::Failed(_));
+        outcomes.push(out);
     }
     outcomes
 }
@@ -995,10 +1361,23 @@ mod tests {
 
     #[test]
     fn wifi_ssid_is_a_single_argument() {
-        let a = Action::WifiConnect { ssid: "Café; reboot".into() };
+        let a = Action::WifiConnect { ssid: "Café; reboot".into(), security: WifiSecurity::Open };
         let p = a.plan().unwrap();
         assert_eq!(p.args.last().unwrap(), "Café; reboot");
         assert!(!p.needs_root && p.interactive);
+        let a = Action::WifiConnect { ssid: "Box".into(), security: WifiSecurity::Psk };
+        assert!(a.plan().unwrap().args.contains(&"passwd-file".to_string()));
+        assert!(Action::WifiConnect { ssid: "Work".into(), security: WifiSecurity::Enterprise }.plan().is_err());
+    }
+
+    #[test]
+    fn wifi_security_from_scan() {
+        assert_eq!(WifiSecurity::from_nmcli(""), WifiSecurity::Open);
+        assert_eq!(WifiSecurity::from_nmcli("--"), WifiSecurity::Open);
+        assert_eq!(WifiSecurity::from_nmcli("WPA2"), WifiSecurity::Psk);
+        assert_eq!(WifiSecurity::from_nmcli("WPA2 WPA3"), WifiSecurity::Psk);
+        assert_eq!(WifiSecurity::from_nmcli("WPA3"), WifiSecurity::Sae);
+        assert_eq!(WifiSecurity::from_nmcli("WPA2 802.1X"), WifiSecurity::Enterprise);
     }
 
     #[test]
@@ -1047,6 +1426,42 @@ mod tests {
         assert!(del.plan().is_err());
         let del = Action::DeleteWindowsFiles { paths: vec!["/home/alex".into()] };
         assert!(del.plan().is_err());
+    }
+
+    #[test]
+    fn batch_reports_one_outcome_per_step_in_dry_run() {
+        // A tool that doesn't exist, after an install step: deferred, not dropped.
+        let list = [
+            Action::InstallPackages { pm: PackageManager::Pacman, packages: vec!["snapper".into()] },
+            Action::CreateSnapperRootConfig,
+        ];
+        let outs = execute_batch("test", &list, true);
+        assert_eq!(outs.len(), list.len());
+    }
+
+    #[test]
+    fn flatpak_apps_have_friendly_names() {
+        assert!(friendly_package("com.abisource.AbiWord").starts_with("AbiWord"));
+    }
+
+    #[test]
+    fn apt_waits_for_background_updates() {
+        let a = Action::InstallPackages { pm: PackageManager::Apt, packages: vec!["mpv".into()] };
+        assert!(a.plan().unwrap().args.windows(2).any(|w| w == ["-o", "DPkg::Lock::Timeout=300"]));
+    }
+
+    #[test]
+    fn old_logs_are_pruned() {
+        let dir = std::env::temp_dir().join(format!("pcsa-logs-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        for i in 0..(MAX_LOGS + 5) {
+            std::fs::write(dir.join(format!("step-{i:03}.log")), "x").unwrap();
+        }
+        std::fs::write(dir.join("keep.txt"), "x").unwrap();
+        prune_logs(&dir);
+        let left = std::fs::read_dir(&dir).unwrap().count();
+        assert_eq!(left, MAX_LOGS + 1);
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]
